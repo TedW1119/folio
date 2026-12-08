@@ -40,6 +40,68 @@ describe('backup', () => {
     expect(parseBackup(JSON.stringify(bad))).toEqual({ ok: false, error: 'Item 1 in trades is not valid.' });
   });
 
+  const mutate = (fn: (b: any) => void): string => {
+    const b = JSON.parse(serializeBackup(data));
+    fn(b);
+    return JSON.stringify(b);
+  };
+  const SETTINGS = { ok: false, error: 'The backup’s settings are not valid.' };
+
+  it('rejects invalid TFSA limit entries', () => {
+    expect(parseBackup(mutate((b) => { b.settings.tfsaAnnualLimits.abc = 7000; }))).toEqual(SETTINGS);
+    expect(parseBackup(mutate((b) => { b.settings.tfsaAnnualLimits['2027'] = -1; }))).toEqual(SETTINGS);
+    expect(parseBackup(mutate((b) => { b.settings.tfsaAnnualLimits['2027'] = '7000'; }))).toEqual(SETTINGS);
+    expect(parseBackup(mutate((b) => { b.settings.tfsaAnnualLimits['2027'] = null; }))).toEqual(SETTINGS);
+  });
+
+  it('rejects invalid optional settings', () => {
+    expect(parseBackup(mutate((b) => { b.settings.lastBackupAt = 5; }))).toEqual(SETTINGS);
+    expect(parseBackup(mutate((b) => { b.settings.lastBackupAt = 'not a date'; }))).toEqual(SETTINGS);
+    expect(parseBackup(mutate((b) => { b.settings.lastAccountId = 1; }))).toEqual(SETTINGS);
+    const ok = parseBackup(mutate((b) => {
+      b.settings.lastBackupAt = '2026-12-01T00:00:00.000Z';
+      b.settings.lastAccountId = 'a1';
+    }));
+    expect(ok.ok).toBe(true);
+  });
+
+  it('rejects malformed baselines', () => {
+    const bad = { ok: false, error: 'Item 1 in room baselines is not valid.' };
+    expect(parseBackup(mutate((b) => { b.baselines[0].asOf = '2026-1-1'; }))).toEqual(bad);
+    expect(parseBackup(mutate((b) => { b.baselines[0].fhsaLifetimeContributed = -5; }))).toEqual(bad);
+    expect(parseBackup(mutate((b) => { b.baselines[0].fhsaLifetimeContributed = 'x'; }))).toEqual(bad);
+    expect(parseBackup(mutate((b) => { b.baselines[0].fhsaLifetimeContributed = 100; })).ok).toBe(true);
+  });
+
+  it('rejects malformed dates, notes and prices', () => {
+    expect(parseBackup(mutate((b) => { b.cashFlows[0].date = '2026-02-01T00:00'; })))
+      .toEqual({ ok: false, error: 'Item 1 in cash flows is not valid.' });
+    expect(parseBackup(mutate((b) => { b.cashFlows[0].note = 7; })))
+      .toEqual({ ok: false, error: 'Item 1 in cash flows is not valid.' });
+    expect(parseBackup(mutate((b) => { b.trades[0].executedAt = '2026-01-05'; })))
+      .toEqual({ ok: false, error: 'Item 1 in trades is not valid.' });
+    expect(parseBackup(mutate((b) => { b.trades[0].executedAt = '2026-01-05T10:00Z'; })))
+      .toEqual({ ok: false, error: 'Item 1 in trades is not valid.' });
+    expect(parseBackup(mutate((b) => { b.trades[0].note = {}; })))
+      .toEqual({ ok: false, error: 'Item 1 in trades is not valid.' });
+    expect(parseBackup(mutate((b) => { b.prices[0].price = -1; })))
+      .toEqual({ ok: false, error: 'Item 1 in prices is not valid.' });
+    expect(parseBackup(mutate((b) => { b.trades[0].note = 'ok'; b.cashFlows[0].note = 'ok'; })).ok).toBe(true);
+  });
+
+  it('rejects duplicate ids, tickers and baseline types', () => {
+    expect(parseBackup(mutate((b) => { b.accounts.push({ ...b.accounts[0], name: 'Copy' }); })))
+      .toEqual({ ok: false, error: 'The backup has duplicate accounts.' });
+    expect(parseBackup(mutate((b) => { b.trades.push({ ...b.trades[0] }); })))
+      .toEqual({ ok: false, error: 'The backup has duplicate trades.' });
+    expect(parseBackup(mutate((b) => { b.cashFlows.push({ ...b.cashFlows[0] }); })))
+      .toEqual({ ok: false, error: 'The backup has duplicate cash flows.' });
+    expect(parseBackup(mutate((b) => { b.prices.push({ ...b.prices[0], currency: 'USD' }); })))
+      .toEqual({ ok: false, error: 'The backup has duplicate prices.' });
+    expect(parseBackup(mutate((b) => { b.baselines.push({ ...b.baselines[0], roomCad: 1 }); })))
+      .toEqual({ ok: false, error: 'The backup has duplicate room baselines.' });
+  });
+
   it('rejects activity that points at a missing account', () => {
     const orphan = JSON.parse(serializeBackup(data));
     orphan.trades[0].accountId = 'ghost';

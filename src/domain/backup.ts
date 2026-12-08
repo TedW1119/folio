@@ -2,6 +2,7 @@ import {
   ACCOUNT_TYPES, CASH_FLOW_KINDS, CURRENCIES,
   type Account, type AppData, type CashFlow, type Price, type RoomBaseline, type Settings, type Trade,
 } from './types';
+import { DATE_RE, DATETIME_RE } from './validation';
 
 export const BACKUP_VERSION = 1;
 export const BACKUP_REMINDER_DAYS = 30;
@@ -24,6 +25,20 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => list.includes(v as T);
+const isNonNeg = (v: unknown): v is number => isNum(v) && v >= 0;
+const isDate = (v: unknown): boolean => isStr(v) && DATE_RE.test(v);
+const isDateTime = (v: unknown): boolean => isStr(v) && DATETIME_RE.test(v);
+const optStr = (v: unknown): boolean => v === undefined || isStr(v);
+const isInstant = (v: unknown): boolean => isStr(v) && !Number.isNaN(new Date(v).getTime());
+
+function validSettings(s: unknown): boolean {
+  if (!isObj(s) || !isNum(s.usdCadRate) || s.usdCadRate <= 0) return false;
+  const limits = s.tfsaAnnualLimits;
+  if (!isObj(limits) || !Object.entries(limits).every(([k, v]) => /^\d{4}$/.test(k) && isNonNeg(v))) return false;
+  return (s.lastBackupAt === undefined || isInstant(s.lastBackupAt)) && optStr(s.lastAccountId);
+}
+
+const hasDuplicates = (keys: unknown[]): boolean => new Set(keys).size !== keys.length;
 
 function checkList(value: unknown, name: string, guard: (v: Obj) => boolean): string | null {
   if (!Array.isArray(value)) return `The backup is missing its ${name} list.`;
@@ -46,20 +61,30 @@ export function parseBackup(text: string): ParseResult {
     checkList(raw.accounts, 'accounts', (a) => isStr(a.id) && isStr(a.name) && oneOf(ACCOUNT_TYPES, a.type) && isStr(a.createdAt)),
     checkList(raw.trades, 'trades', (t) =>
       isStr(t.id) && isStr(t.accountId) && (t.side === 'BUY' || t.side === 'SELL') && isStr(t.ticker) &&
-      oneOf(CURRENCIES, t.currency) && isNum(t.shares) && t.shares > 0 && isNum(t.price) && t.price >= 0 &&
-      isNum(t.fee) && t.fee >= 0 && isStr(t.executedAt)),
+      oneOf(CURRENCIES, t.currency) && isNum(t.shares) && t.shares > 0 && isNonNeg(t.price) &&
+      isNonNeg(t.fee) && isDateTime(t.executedAt) && optStr(t.note)),
     checkList(raw.cashFlows, 'cash flows', (c) =>
-      isStr(c.id) && isStr(c.accountId) && oneOf(CASH_FLOW_KINDS, c.kind) && isNum(c.amountCad) && c.amountCad > 0 && isStr(c.date)),
-    checkList(raw.prices, 'prices', (p) => isStr(p.ticker) && oneOf(CURRENCIES, p.currency) && isNum(p.price) && isStr(p.updatedAt)),
+      isStr(c.id) && isStr(c.accountId) && oneOf(CASH_FLOW_KINDS, c.kind) && isNum(c.amountCad) && c.amountCad > 0 &&
+      isDate(c.date) && optStr(c.note)),
+    checkList(raw.prices, 'prices', (p) => isStr(p.ticker) && oneOf(CURRENCIES, p.currency) && isNonNeg(p.price) && isStr(p.updatedAt)),
     checkList(raw.baselines, 'room baselines', (b) =>
-      (b.type === 'TFSA' || b.type === 'FHSA' || b.type === 'RRSP') && isNum(b.roomCad) && isStr(b.asOf)),
+      (b.type === 'TFSA' || b.type === 'FHSA' || b.type === 'RRSP') && isNum(b.roomCad) && isDate(b.asOf) &&
+      (b.fhsaLifetimeContributed === undefined || isNonNeg(b.fhsaLifetimeContributed))),
   ].find((e) => e !== null);
   if (listError) return { ok: false, error: listError };
 
+  const lists = raw as Record<'accounts' | 'trades' | 'cashFlows' | 'prices' | 'baselines', Obj[]>;
+  const duplicate = ([
+    ['accounts', lists.accounts.map((a) => a.id)],
+    ['trades', lists.trades.map((t) => t.id)],
+    ['cash flows', lists.cashFlows.map((c) => c.id)],
+    ['prices', lists.prices.map((p) => p.ticker)],
+    ['room baselines', lists.baselines.map((b) => b.type)],
+  ] as const).find(([, keys]) => hasDuplicates([...keys]));
+  if (duplicate) return { ok: false, error: `The backup has duplicate ${duplicate[0]}.` };
+
   const s = raw.settings;
-  if (!isObj(s) || !isNum(s.usdCadRate) || s.usdCadRate <= 0 || !isObj(s.tfsaAnnualLimits)) {
-    return { ok: false, error: 'The backup’s settings are not valid.' };
-  }
+  if (!validSettings(s)) return { ok: false, error: 'The backup’s settings are not valid.' };
 
   const accounts = raw.accounts as Account[];
   const trades = raw.trades as Trade[];
