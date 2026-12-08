@@ -1,10 +1,11 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Delta } from './Delta';
 import { SegmentedControl } from './SegmentedControl';
 import { Sheet } from './Sheet';
+import { SwipeRow } from './SwipeRow';
 import { TabBar } from './TabBar';
 import { TOAST_MS, ToastProvider, useToast } from './Toast';
 
@@ -142,5 +143,29 @@ describe('components', () => {
       if (original) Object.defineProperty(window, 'visualViewport', original);
       else delete (window as { visualViewport?: unknown }).visualViewport;
     }
+  });
+
+  it('SwipeRow keeps only one row open and closes on scroll', () => {
+    const actions = [{ label: 'Delete', tone: 'delete' as const, onAction: () => {} }];
+    render(
+      <>
+        <SwipeRow actions={actions} onTap={() => {}}>first</SwipeRow>
+        <SwipeRow actions={actions} onTap={() => {}}>second</SwipeRow>
+      </>,
+    );
+    const first = screen.getByText('first');
+    const second = screen.getByText('second');
+    const swipe = (el: HTMLElement) => {
+      fireEvent.pointerDown(el, { clientX: 300 });
+      fireEvent.pointerMove(el, { clientX: 200 });
+      fireEvent.pointerUp(el, { clientX: 200 });
+    };
+    swipe(first);
+    expect(first.style.transform).toBe('translateX(-80px)');
+    swipe(second);
+    expect(second.style.transform).toBe('translateX(-80px)');
+    expect(first.style.transform).toBe('translateX(0px)');
+    act(() => { window.dispatchEvent(new Event('scroll')); });
+    expect(second.style.transform).toBe('translateX(0px)');
   });
 });
