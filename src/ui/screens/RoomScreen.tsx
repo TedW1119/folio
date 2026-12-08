@@ -1,13 +1,13 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { formatDate, formatShortDate, todayIso, yearOf } from '../../domain/dates';
 import { formatMoney } from '../../domain/format';
 import { FHSA_LIFETIME } from '../../domain/room/fhsa';
 import { RRSP_BUFFER } from '../../domain/room/rrsp';
 import { roomSummary } from '../../domain/room/summary';
 import { ACCOUNT_TYPE_LABEL, type AccountType, type RegisteredType } from '../../domain/types';
-import type { TabId } from '../components/TabBar';
 import { NavBar } from '../components/NavBar';
 import { ProgressBar } from '../components/ProgressBar';
+import { BaselineSheet } from '../settings/BaselineSheet';
 import { tint } from '../tint';
 import type { ScreenProps } from './types';
 
@@ -20,12 +20,12 @@ function RoomCard({ type, children }: { type: AccountType; children: ReactNode }
   );
 }
 
-function SetupPrompt({ type, goTo }: { type: RegisteredType; goTo: (tab: TabId) => void }) {
+function SetupPrompt({ type, onSetUp }: { type: RegisteredType; onSetUp: (type: RegisteredType) => void }) {
   const source = type === 'RRSP' ? 'your latest Notice of Assessment' : 'CRA My Account';
   return (
     <>
       <p className="room-caption">Set your {type} room from {source} to start tracking.</p>
-      <button type="button" className="btn btn-plain" onClick={() => goTo('settings')}>Set Up {type} Room</button>
+      <button type="button" className="btn btn-plain" onClick={() => onSetUp(type)}>Set Up {type} Room</button>
     </>
   );
 }
@@ -47,7 +47,8 @@ function Remaining({ amount }: { amount: number }) {
   );
 }
 
-export function RoomScreen({ data, goTo }: ScreenProps) {
+export function RoomScreen({ data }: ScreenProps) {
+  const [setupType, setSetupType] = useState<RegisteredType | null>(null);
   const today = todayIso();
   const thisYear = yearOf(today);
   const summary = useMemo(
@@ -61,6 +62,8 @@ export function RoomScreen({ data, goTo }: ScreenProps) {
   const fhsa = summary.FHSA, fhsaBase = baseline('FHSA');
   const rrsp = summary.RRSP, rrspBase = baseline('RRSP');
   const nonreg = summary.NONREG;
+  // FHSA and RRSP are optional: only show their cards once there's an account or a baseline for them.
+  const relevant = (type: RegisteredType) => !!baseline(type) || data.accounts.some((a) => a.type === type);
 
   return (
     <div className="screen">
@@ -68,7 +71,7 @@ export function RoomScreen({ data, goTo }: ScreenProps) {
       <p className="footnote">As of {formatDate(today)}. Only deposits and withdrawals count, not trades.</p>
 
       <RoomCard type="TFSA">
-        {!tfsa || !tfsaBase ? <SetupPrompt type="TFSA" goTo={goTo} /> : (
+        {!tfsa || !tfsaBase ? <SetupPrompt type="TFSA" onSetUp={setSetupType} /> : (
           <>
             <Remaining amount={tfsa.remaining} />
             <ProgressBar label="TFSA contributed this year" value={tfsa.depositsThisYear} max={tfsa.depositsThisYear + Math.max(tfsa.remaining, 0)} />
@@ -84,8 +87,8 @@ export function RoomScreen({ data, goTo }: ScreenProps) {
         )}
       </RoomCard>
 
-      <RoomCard type="FHSA">
-        {!fhsa || !fhsaBase ? <SetupPrompt type="FHSA" goTo={goTo} /> : (
+      {relevant('FHSA') && <RoomCard type="FHSA">
+        {!fhsa || !fhsaBase ? <SetupPrompt type="FHSA" onSetUp={setSetupType} /> : (
           <>
             <Remaining amount={fhsa.remaining} />
             <ProgressBar label="FHSA lifetime contributed" value={fhsa.lifetimeContributed} max={FHSA_LIFETIME} />
@@ -97,10 +100,10 @@ export function RoomScreen({ data, goTo }: ScreenProps) {
             <p className="footnote">Withdrawals don’t restore FHSA room.</p>
           </>
         )}
-      </RoomCard>
+      </RoomCard>}
 
-      <RoomCard type="RRSP">
-        {!rrsp || !rrspBase ? <SetupPrompt type="RRSP" goTo={goTo} /> : (
+      {relevant('RRSP') && <RoomCard type="RRSP">
+        {!rrsp || !rrspBase ? <SetupPrompt type="RRSP" onSetUp={setSetupType} /> : (
           <>
             {rrsp.status === 'OK' && <Remaining amount={rrsp.remaining} />}
             {rrsp.status === 'USING_BUFFER' && (
@@ -125,7 +128,7 @@ export function RoomScreen({ data, goTo }: ScreenProps) {
             <p className="footnote">Update this each year from your Notice of Assessment.</p>
           </>
         )}
-      </RoomCard>
+      </RoomCard>}
 
       <RoomCard type="NONREG">
         <div className="room-amount num">{formatMoney(nonreg.net)}</div>
@@ -135,6 +138,8 @@ export function RoomScreen({ data, goTo }: ScreenProps) {
           <dt>Withdrawn</dt><dd className="num">{formatMoney(nonreg.withdrawn)}</dd>
         </dl>
       </RoomCard>
+
+      {setupType && <BaselineSheet type={setupType} baseline={baseline(setupType)} onClose={() => setSetupType(null)} />}
     </div>
   );
 }
