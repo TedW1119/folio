@@ -1,0 +1,62 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { db } from '../../db/db';
+import { getSettings } from '../../db/repo';
+import { serializeBackup } from '../../domain/backup';
+import { TFSA_ANNUAL_LIMITS } from '../../domain/tfsaLimits';
+import { goToTab, renderApp, resetDb } from '../../test/helpers';
+
+beforeEach(resetDb);
+
+describe('SettingsScreen', () => {
+  it('adds an account', async () => {
+    const user = await renderApp();
+    await goToTab(user, 'Settings');
+    await user.click(screen.getByRole('button', { name: 'Add Account' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New Account' });
+    await user.type(within(dialog).getByLabelText('Name'), 'Wealthsimple RRSP');
+    await user.selectOptions(within(dialog).getByLabelText('Type'), 'RRSP');
+    await user.click(within(dialog).getByRole('button', { name: 'Add Account' }));
+    expect(await screen.findByText('Wealthsimple RRSP')).toBeInTheDocument();
+    expect((await db.accounts.toArray())[0].type).toBe('RRSP');
+  });
+
+  it('saves the exchange rate on blur', async () => {
+    const user = await renderApp();
+    await goToTab(user, 'Settings');
+    const input = screen.getByLabelText('USD → CAD');
+    await user.clear(input);
+    await user.type(input, '1.5');
+    await user.tab();
+    await waitFor(async () => expect((await getSettings()).usdCadRate).toBe(1.5));
+  });
+
+  it('sets a TFSA baseline', async () => {
+    const user = await renderApp();
+    await goToTab(user, 'Settings');
+    await user.click(screen.getByRole('button', { name: /^TFSA Not set/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'TFSA Room' });
+    await user.type(within(dialog).getByLabelText('Room (CAD)'), '7000');
+    await user.click(within(dialog).getByRole('button', { name: 'Save Room' }));
+    await waitFor(async () => expect((await db.baselines.get('TFSA'))?.roomCad).toBe(7000));
+  });
+
+  it('rejects an invalid backup and restores a valid one', async () => {
+    const user = await renderApp();
+    await goToTab(user, 'Settings');
+    const input = screen.getByLabelText('Backup file');
+    fireEvent.change(input, { target: { files: [new File(['nope'], 'b.json', { type: 'application/json' })] } });
+    expect(await screen.findByText('This file isn’t valid JSON. Choose a Folio backup file.')).toBeInTheDocument();
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const backup = serializeBackup({
+      accounts: [{ id: 'a1', name: 'Restored TFSA', type: 'TFSA', createdAt: '2026-01-01T00:00:00.000Z' }],
+      trades: [], cashFlows: [], prices: [], baselines: [],
+      settings: { usdCadRate: 1.35, tfsaAnnualLimits: TFSA_ANNUAL_LIMITS },
+    });
+    fireEvent.change(input, { target: { files: [new File([backup], 'b.json', { type: 'application/json' })] } });
+    expect(await screen.findByText('Restored TFSA')).toBeInTheDocument();
+    expect(confirm).toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+});

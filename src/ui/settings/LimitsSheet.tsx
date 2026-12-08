@@ -1,0 +1,52 @@
+import { useState, type FormEvent } from 'react';
+import { updateSettings } from '../../db/repo';
+import { todayIso, yearOf } from '../../domain/dates';
+import { parseAmount } from '../../domain/validation';
+import { Field } from '../components/Form';
+import { Sheet } from '../components/Sheet';
+
+export function LimitsSheet({ limits, onClose }: { limits: Record<number, number>; onClose: () => void }) {
+  const years: number[] = [];
+  for (let y = yearOf(todayIso()) + 1; y >= 2009; y--) years.push(y);
+  const toText = (y: number) => (limits[y] !== undefined ? String(limits[y]) : '');
+  const [values, setValues] = useState<Record<number, string>>(() => Object.fromEntries(years.map((y) => [y, toText(y)])));
+  const [error, setError] = useState('');
+  const dirty = years.some((y) => values[y] !== toText(y));
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const next: Record<number, number> = {};
+    for (const y of years) {
+      const s = values[y].trim();
+      if (s === '') continue;
+      const n = parseAmount(s);
+      if (n === null || n < 0) {
+        setError(`Check the limit for ${y}.`);
+        return;
+      }
+      next[y] = n;
+    }
+    await updateSettings({ tfsaAnnualLimits: next });
+    onClose();
+  }
+
+  return (
+    <Sheet title="TFSA Annual Limits" onClose={onClose} dirty={dirty}>
+      <form onSubmit={save} noValidate>
+        <p className="section-footer" style={{ marginBottom: 12 }}>
+          The CRA announces each year’s limit in the fall. Add it here once it’s announced.
+        </p>
+        <div className="group">
+          {years.map((y) => (
+            <Field key={y} id={`l-${y}`} label={String(y)}>
+              <input id={`l-${y}`} inputMode="decimal" value={values[y]} placeholder="Not announced"
+                onChange={(e) => setValues({ ...values, [y]: e.target.value })} />
+            </Field>
+          ))}
+        </div>
+        {error && <p className="section-footer loss" role="alert">{error}</p>}
+        <div className="stack"><button type="submit" className="btn btn-primary">Save Limits</button></div>
+      </form>
+    </Sheet>
+  );
+}
