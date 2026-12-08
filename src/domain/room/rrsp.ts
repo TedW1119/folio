@@ -1,5 +1,5 @@
 import type { CashFlow, RoomBaseline } from '../types';
-import { countedFlows, sumKind } from './common';
+import { countedFlows, roundCents, sumKind } from './common';
 
 export const RRSP_BUFFER = 2000;
 export type RrspStatus = 'OK' | 'USING_BUFFER' | 'OVER';
@@ -13,8 +13,9 @@ export interface RrspRoom {
 
 /** `flows` must already be limited to RRSP accounts. */
 export function rrspRoom(baseline: RoomBaseline, flows: CashFlow[], today: string): RrspRoom {
-  const depositsSinceAsOf = sumKind(countedFlows(flows, baseline.asOf, today), 'DEPOSIT');
-  const remaining = baseline.roomCad - depositsSinceAsOf;
+  const depositsSinceAsOf = roundCents(sumKind(countedFlows(flows, baseline.asOf, today), 'DEPOSIT'));
+  // Status is decided on the rounded value so float residue can't tip OK into USING_BUFFER/OVER.
+  const remaining = roundCents(baseline.roomCad - depositsSinceAsOf);
   const status: RrspStatus = remaining >= 0 ? 'OK' : remaining >= -RRSP_BUFFER ? 'USING_BUFFER' : 'OVER';
-  return { remaining, depositsSinceAsOf, status, overBy: status === 'OVER' ? -remaining - RRSP_BUFFER : 0 };
+  return { remaining, depositsSinceAsOf, status, overBy: status === 'OVER' ? roundCents(-remaining - RRSP_BUFFER) : 0 };
 }

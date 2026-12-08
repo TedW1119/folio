@@ -54,4 +54,23 @@ describe('fhsaRoom', () => {
     ];
     expect(fhsaRoom(base(), flows, '2026-12-08').remaining).toBe(0);
   });
+
+  it('keeps a lifetime over-contribution past Jan 1', () => {
+    const b = base({ fhsaLifetimeContributed: 30000 });
+    const flows = [makeFlow({ amountCad: 12000, date: '2026-03-01' })];
+    expect(fhsaRoom(b, flows, '2026-12-31').remaining).toBe(-4000);
+    const next = fhsaRoom(b, flows, '2027-01-01');
+    expect(next.remaining).toBe(-2000);
+    expect(next.lifetimeRemaining).toBe(-2000);
+  });
+
+  it('rounds to cents so float residue never shows as over-contributed', () => {
+    const flows = [0.1, 0.2].map((amountCad) => makeFlow({ amountCad, date: '2026-02-01' }));
+    const r = fhsaRoom(base({ roomCad: 0.3 }), flows, '2026-12-08');
+    expect(r.remaining).toBe(0);
+    expect(Object.is(r.remaining, -0)).toBe(false);
+    expect(r.depositsThisYear).toBe(0.3);
+    expect(r.lifetimeContributed).toBe(0.3);
+    expect(r.lifetimeRemaining).toBe(39999.7);
+  });
 });

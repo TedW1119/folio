@@ -53,4 +53,12 @@ describe('tfsaRoom', () => {
     const r = tfsaRoom(base, [makeFlow({ amountCad: 12000, date: '2026-02-01' })], limits, '2026-12-08');
     expect(r.remaining).toBe(-2000);
   });
+
+  it('rounds to cents so float residue never shows as over-contributed', () => {
+    const flows = [0.1, 0.2].map((amountCad) => makeFlow({ amountCad, date: '2026-02-01' }));
+    const r = tfsaRoom({ ...base, roomCad: 0.3 }, flows, limits, '2026-12-08');
+    expect(r.remaining).toBe(0);
+    expect(Object.is(r.remaining, -0)).toBe(false);
+    expect(r.depositsThisYear).toBe(0.3);
+  });
 });

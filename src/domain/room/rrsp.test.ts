@@ -22,6 +22,14 @@ describe('rrspRoom', () => {
     const r = rrspRoom(base, [dep(5000), makeFlow({ kind: 'WITHDRAWAL', amountCad: 5000, date: '2026-06-01' })], '2026-12-08');
     expect(r.remaining).toBe(5000);
   });
+  it('rounds to cents before choosing a status', () => {
+    const flows = [0.1, 0.2].map((amountCad) => dep(amountCad));
+    const r = rrspRoom({ ...base, roomCad: 0.3 }, flows, '2026-12-08');
+    expect(r).toEqual({ remaining: 0, depositsSinceAsOf: 0.3, status: 'OK', overBy: 0 });
+    const edge = rrspRoom({ ...base, roomCad: 0.3 }, [...flows, dep(2000)], '2026-12-08');
+    expect(edge.status).toBe('USING_BUFFER');
+    expect(edge.remaining).toBe(-2000);
+  });
 });
 
 describe('nonRegTotals', () => {
@@ -32,5 +40,9 @@ describe('nonRegTotals', () => {
       makeFlow({ kind: 'TRANSFER_IN', amountCad: 5000 }),
     ]);
     expect(t).toEqual({ deposited: 1000, withdrawn: 300, net: 700 });
+  });
+  it('rounds totals to cents', () => {
+    const t = nonRegTotals([makeFlow({ amountCad: 0.1 }), makeFlow({ amountCad: 0.2 }), makeFlow({ kind: 'WITHDRAWAL', amountCad: 0.3 })]);
+    expect(t).toEqual({ deposited: 0.3, withdrawn: 0.3, net: 0 });
   });
 });

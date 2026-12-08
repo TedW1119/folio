@@ -1,6 +1,6 @@
 import { yearOf } from '../dates';
 import type { CashFlow, RoomBaseline } from '../types';
-import { countedFlows, sumKind } from './common';
+import { countedFlows, roundCents, sumKind } from './common';
 
 export interface TfsaRoom {
   remaining: number;
@@ -25,9 +25,9 @@ export function tfsaRoom(
   }
   remaining -= sumKind(counted, 'DEPOSIT');
   return {
-    remaining,
-    depositsThisYear: sumKind(counted, 'DEPOSIT', thisYear),
-    withdrawalsReturningNextYear: sumKind(counted, 'WITHDRAWAL', thisYear),
+    remaining: roundCents(remaining),
+    depositsThisYear: roundCents(sumKind(counted, 'DEPOSIT', thisYear)),
+    withdrawalsReturningNextYear: roundCents(sumKind(counted, 'WITHDRAWAL', thisYear)),
     missingLimitYears,
   };
 }

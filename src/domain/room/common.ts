@@ -13,3 +13,6 @@ export function sumKind(flows: CashFlow[], kind: 'DEPOSIT' | 'WITHDRAWAL', year?
     .filter((f) => f.kind === kind && (year === undefined || yearOf(f.date) === year))
     .reduce((s, f) => s + f.amountCad, 0);
 }
+
+/** Rounds to cents so floating-point residue (e.g. 0.1 + 0.2 - 0.3) never reads as an over-contribution. */
+export const roundCents = (x: number): number => Math.round(x * 100) / 100 || 0;
