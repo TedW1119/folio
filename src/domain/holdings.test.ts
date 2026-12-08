@@ -68,6 +68,25 @@ describe('computeHoldings', () => {
     expect(h.realized).toBeCloseTo(10);
   });
 
+  it('replays a BUY before a SELL at the same minute, in either input order', () => {
+    const buy = makeTrade({ id: 'zzz', shares: 5, price: 8, executedAt: '2026-01-01T10:00' });
+    const sell = makeTrade({ id: 'aaa', side: 'SELL', shares: 5, price: 10, executedAt: '2026-01-01T10:00' });
+    for (const input of [[buy, sell], [sell, buy]]) {
+      const [h] = computeHoldings(input);
+      expect(h.invalid).toBe(false);
+      expect(h.shares).toBe(0);
+      expect(h.realized).toBeCloseTo(10);
+      expect(h.trades.map((t) => t.id)).toEqual(['zzz', 'aaa']);
+    }
+  });
+
+  it('breaks remaining ties by id', () => {
+    const a = makeTrade({ id: 'b', executedAt: '2026-01-01T10:00' });
+    const b = makeTrade({ id: 'a', executedAt: '2026-01-01T10:00' });
+    expect(computeHoldings([a, b])[0].trades.map((t) => t.id)).toEqual(['a', 'b']);
+    expect(computeHoldings([b, a])[0].trades.map((t) => t.id)).toEqual(['a', 'b']);
+  });
+
   it('keeps holdings separate per account and currency', () => {
     const hs = computeHoldings([
       makeTrade({ accountId: 'a1', ticker: 'AAPL', currency: 'USD' }),

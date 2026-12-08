@@ -18,8 +18,15 @@ export interface Holding {
 export const holdingKey = (accountId: string, ticker: string, currency: Currency): string =>
   `${accountId}|${ticker}|${currency}`;
 
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Chronological replay order: executedAt, then BUY before SELL at the same time, then id. */
+export function compareTrades(a: Trade, b: Trade): number {
+  return cmp(a.executedAt, b.executedAt) || (a.side === b.side ? 0 : a.side === 'BUY' ? -1 : 1) || cmp(a.id, b.id);
+}
+
 export function computeHoldings(trades: Trade[]): Holding[] {
-  const sorted = [...trades].sort((a, b) => a.executedAt.localeCompare(b.executedAt));
+  const sorted = [...trades].sort(compareTrades);
   const byKey = new Map<string, Holding>();
   for (const t of sorted) {
     const key = holdingKey(t.accountId, t.ticker, t.currency);
