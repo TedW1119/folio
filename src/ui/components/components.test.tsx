@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Delta } from './Delta';
 import { SegmentedControl } from './SegmentedControl';
@@ -101,6 +102,45 @@ describe('components', () => {
       expect(TOAST_MS).toBe(10000);
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('Sheet locks page scroll and returns focus to the opener on close', async () => {
+    function Opener() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Open</button>
+          {open && <Sheet title="Edit" onClose={() => setOpen(false)}><p>body</p></Sheet>}
+        </>
+      );
+    }
+    render(<Opener />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    expect(document.body.style.position).toBe('fixed');
+    expect(screen.getByRole('dialog', { name: 'Edit' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.body.style.position).toBe('');
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+  });
+
+  it('Sheet tracks the visual viewport so it sits above the keyboard', () => {
+    const vv = Object.assign(new EventTarget(), { height: 400, offsetTop: 0 });
+    const original = Object.getOwnPropertyDescriptor(window, 'visualViewport');
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: vv });
+    try {
+      render(<Sheet title="Edit" onClose={() => {}}><p>body</p></Sheet>);
+      const backdrop = screen.getByRole('dialog').parentElement!;
+      expect(backdrop.style.getPropertyValue('--vv-height')).toBe('400px');
+      expect(backdrop.style.getPropertyValue('--vv-bottom')).toBe(`${window.innerHeight - 400}px`);
+      act(() => {
+        vv.height = 700;
+        vv.dispatchEvent(new Event('resize'));
+      });
+      expect(backdrop.style.getPropertyValue('--vv-height')).toBe('700px');
+    } finally {
+      if (original) Object.defineProperty(window, 'visualViewport', original);
+      else delete (window as { visualViewport?: unknown }).visualViewport;
     }
   });
 });
