@@ -66,11 +66,17 @@ export async function exportAll(): Promise<AppData> {
   return { accounts, trades, cashFlows, prices, baselines, settings };
 }
 
+const ALL_TABLES = () => [db.accounts, db.trades, db.cashFlows, db.prices, db.baselines, db.meta];
+const PRE_IMPORT_KEY = 'preImport';
+
+export interface PreImportSnapshot { savedAt: string; data: AppData }
+
+/** Replaces all data. Keeps the pre-import snapshot so an import can still be undone. */
 export async function replaceAll(data: AppData): Promise<void> {
-  await db.transaction('rw', [db.accounts, db.trades, db.cashFlows, db.prices, db.baselines, db.meta], async () => {
+  await db.transaction('rw', ALL_TABLES(), async () => {
     await Promise.all([
       db.accounts.clear(), db.trades.clear(), db.cashFlows.clear(),
-      db.prices.clear(), db.baselines.clear(), db.meta.clear(),
+      db.prices.clear(), db.baselines.clear(), db.meta.where('key').notEqual(PRE_IMPORT_KEY).delete(),
     ]);
     await db.accounts.bulkAdd(data.accounts);
     await db.trades.bulkAdd(data.trades);
@@ -78,6 +84,29 @@ export async function replaceAll(data: AppData): Promise<void> {
     await db.prices.bulkAdd(data.prices);
     await db.baselines.bulkAdd(data.baselines);
     await db.meta.put({ key: 'settings', value: data.settings });
+  });
+}
+
+/** Imports a backup, first saving what's on the device so the import can be reverted. */
+export async function importReplacing(data: AppData, now: Date = new Date()): Promise<void> {
+  await db.transaction('rw', ALL_TABLES(), async () => {
+    const snapshot: PreImportSnapshot = { savedAt: now.toISOString(), data: await exportAll() };
+    await db.meta.put({ key: PRE_IMPORT_KEY, value: snapshot });
+    await replaceAll(data);
+  });
+}
+
+export async function getPreImport(): Promise<PreImportSnapshot | undefined> {
+  return (await db.meta.get(PRE_IMPORT_KEY))?.value as PreImportSnapshot | undefined;
+}
+
+/** Puts back the data saved by the last import, then forgets the snapshot. */
+export async function restorePreImport(): Promise<void> {
+  await db.transaction('rw', ALL_TABLES(), async () => {
+    const snapshot = await getPreImport();
+    if (!snapshot) throw new Error('There’s no previous data to restore.');
+    await replaceAll(snapshot.data);
+    await db.meta.delete(PRE_IMPORT_KEY);
   });
 }
 

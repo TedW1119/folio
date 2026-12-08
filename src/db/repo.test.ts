@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { makeFlow, makeTrade } from '../test/fixtures';
 import { db } from './db';
 import {
-  addAccount, deleteAccount, exportAll, getSettings, replaceAll, saveCashFlow, saveTrade, setPrice, updateSettings,
+  addAccount, deleteAccount, exportAll, getPreImport, getSettings, importReplacing, replaceAll, restorePreImport,
+  saveCashFlow, saveTrade, setPrice, updateSettings,
 } from './repo';
 
 beforeEach(async () => {
@@ -51,5 +52,27 @@ describe('repo', () => {
     expect(await db.trades.count()).toBe(0);
     expect(await db.accounts.count()).toBe(0);
     expect(await db.prices.count()).toBe(1);
+  });
+
+  it('saves the current data before an import and can restore it', async () => {
+    const a = await addAccount('Before', 'TFSA');
+    await saveTrade(makeTrade({ accountId: a.id }));
+    await updateSettings({ usdCadRate: 1.42 });
+    const imported = { ...(await exportAll()), accounts: [], trades: [], settings: { ...(await getSettings()), usdCadRate: 1.3 } };
+
+    await importReplacing(imported, new Date('2026-12-08T12:00:00Z'));
+    expect(await db.accounts.count()).toBe(0);
+    expect((await getSettings()).usdCadRate).toBe(1.3);
+    expect((await getPreImport())?.savedAt).toBe('2026-12-08T12:00:00.000Z');
+
+    // A later replaceAll keeps the snapshot.
+    await replaceAll(imported);
+    expect(await getPreImport()).toBeDefined();
+
+    await restorePreImport();
+    expect((await db.accounts.toArray()).map((x) => x.name)).toEqual(['Before']);
+    expect(await db.trades.count()).toBe(1);
+    expect((await getSettings()).usdCadRate).toBe(1.42);
+    expect(await getPreImport()).toBeUndefined();
   });
 });

@@ -1,5 +1,6 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
-import { replaceAll, updateSettings } from '../../db/repo';
+import { getPreImport, importReplacing, restorePreImport, updateSettings } from '../../db/repo';
 import { parseBackup } from '../../domain/backup';
 import { formatDate, formatInstant } from '../../domain/dates';
 import { formatMoney } from '../../domain/format';
@@ -32,6 +33,7 @@ export function SettingsScreen({ data, today }: ScreenProps) {
   const [rateError, setRateError] = useState('');
   const [importError, setImportError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const preImportAt = useLiveQuery(async () => (await getPreImport())?.savedAt ?? null, []);
 
 
   // Enter saves and then blur fires too; remember what was last submitted so it saves once.
@@ -69,8 +71,18 @@ export function SettingsScreen({ data, today }: ScreenProps) {
       return;
     }
     const when = result.exportedAt ? formatInstant(result.exportedAt) : 'an unknown date';
-    if (!window.confirm(`Replace all data on this iPhone with the backup from ${when}? This can’t be undone.`)) return;
-    if (await run(() => replaceAll(result.data))) toast('Backup restored');
+    const question = `Replace all data on this iPhone with the backup from ${when}? `
+      + 'Your current data is kept, so you can restore it from Settings.';
+    if (!window.confirm(question)) return;
+    if (await run(() => importReplacing(result.data))) toast('Backup restored');
+  }
+
+  async function onRestorePrevious() {
+    if (!preImportAt) return;
+    const question = `Restore the data you had before importing on ${formatInstant(preImportAt)}? `
+      + 'This replaces what’s on this iPhone now.';
+    if (!window.confirm(question)) return;
+    if (await run(() => restorePreImport())) toast('Previous data restored');
   }
 
   return (
@@ -124,6 +136,14 @@ export function SettingsScreen({ data, today }: ScreenProps) {
       <div className="group">
         <button type="button" className="row row-button accent" onClick={() => void onExport()}>Export Backup</button>
         <button type="button" className="row row-button accent" onClick={() => fileRef.current?.click()}>Import Backup</button>
+        {preImportAt && (
+          <button type="button" className="row row-button accent" onClick={() => void onRestorePrevious()}>
+            <span className="row-main">
+              <span className="row-title">Restore Previous Data</span>
+              <span className="row-sub">Saved before importing on {formatInstant(preImportAt)}</span>
+            </span>
+          </button>
+        )}
       </div>
       <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Backup file"
         onChange={(e) => {

@@ -105,6 +105,12 @@ describe('SettingsScreen', () => {
     fireEvent.change(input, { target: { files: [new File([backup], 'b.json', { type: 'application/json' })] } });
     expect(await activeScreen().findByText('Restored TFSA')).toBeInTheDocument();
     expect(confirm).toHaveBeenCalled();
+
+    // The data from before the import can be put back.
+    await user.click(await screen.findByRole('button', { name: /^Restore Previous Data/ }));
+    await waitFor(() => expect(activeScreen().queryByText('Restored TFSA')).not.toBeInTheDocument());
+    expect(await db.accounts.count()).toBe(0);
+    expect(screen.queryByRole('button', { name: /^Restore Previous Data/ })).not.toBeInTheDocument();
     confirm.mockRestore();
   });
 });
