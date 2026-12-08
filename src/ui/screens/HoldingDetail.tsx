@@ -1,0 +1,92 @@
+import { useState, type FormEvent } from 'react';
+import { setPrice } from '../../db/repo';
+import { formatInstant, formatShortDate } from '../../domain/dates';
+import { formatMoney, formatShares } from '../../domain/format';
+import { valueHolding, type Holding } from '../../domain/holdings';
+import { parseAmount } from '../../domain/validation';
+import { Delta } from '../components/Delta';
+import { Field, InfoRow } from '../components/Form';
+import { IconChevronLeft } from '../components/Icons';
+import { NavBar } from '../components/NavBar';
+import { useToast } from '../components/Toast';
+import type { EntryTarget } from '../entry/types';
+import type { AppDataView } from '../useAppData';
+
+interface Props {
+  holding: Holding;
+  data: AppDataView;
+  onBack: () => void;
+  openEntry: (target: EntryTarget) => void;
+}
+
+export function HoldingDetail({ holding: h, data, onBack, openEntry }: Props) {
+  const toast = useToast();
+  const price = data.priceMap.get(h.ticker);
+  const v = valueHolding(h, price);
+  const [priceText, setPriceText] = useState(price && price.currency === h.currency ? String(price.price) : '');
+  const [priceError, setPriceError] = useState('');
+  const account = data.accounts.find((a) => a.id === h.accountId);
+
+  async function savePrice(e: FormEvent) {
+    e.preventDefault();
+    const p = parseAmount(priceText);
+    if (p === null || p < 0) {
+      setPriceError('Enter a price of 0 or more.');
+      return;
+    }
+    setPriceError('');
+    await setPrice(h.ticker, h.currency, p);
+    toast(`${h.ticker} price updated`);
+  }
+
+  return (
+    <div className="screen">
+      <NavBar
+        title={h.ticker}
+        leading={
+          <button type="button" className="nav-action" aria-label="Back to Portfolio" onClick={onBack}>
+            <IconChevronLeft />Portfolio
+          </button>
+        }
+      />
+      <p className="footnote">{account?.name} · {h.currency}</p>
+      {h.invalid && (
+        <p className="banner banner-error" role="alert">
+          A sell is larger than the shares held at that time. Check this holding’s trades.
+        </p>
+      )}
+      <h2 className="section-header">Position</h2>
+      <div className="group">
+        <InfoRow label="Shares" value={formatShares(h.shares)} />
+        <InfoRow label="Average Cost" value={formatMoney(h.avgCost, h.currency)} />
+        <InfoRow label="Book Cost" value={formatMoney(h.totalCost, h.currency)} />
+        <InfoRow label="Market Value" value={v.marketValue === null ? 'No price' : formatMoney(v.marketValue, h.currency)} />
+        <InfoRow label="Unrealized Gain" value={v.unrealized === null ? '—' : <Delta amount={v.unrealized} pct={v.unrealizedPct} currency={h.currency} />} />
+        <InfoRow label="Realized Gain" value={<Delta amount={h.realized} pct={null} currency={h.currency} />} />
+      </div>
+
+      <h2 className="section-header">Current Price</h2>
+      <form className="group" onSubmit={savePrice} noValidate>
+        <Field id="h-price" label={`Price (${h.currency})`} error={priceError}>
+          <input id="h-price" inputMode="decimal" value={priceText} onChange={(e) => setPriceText(e.target.value)} placeholder="0.00" />
+        </Field>
+        <div className="row"><button type="submit" className="btn btn-plain">Update Price</button></div>
+      </form>
+      <p className="section-footer">
+        {price ? `Updated ${formatInstant(price.updatedAt)}.` : 'No price yet. Enter the latest price to see market value.'}
+      </p>
+
+      <h2 className="section-header">Trades</h2>
+      <div className="group">
+        {[...h.trades].reverse().map((t) => (
+          <button key={t.id} type="button" className="row row-button" onClick={() => openEntry({ kind: 'trade', trade: t })}>
+            <span className="row-main">
+              <span className="row-title">{t.side === 'BUY' ? 'Buy' : 'Sell'} {formatShares(t.shares)} @ {formatMoney(t.price, t.currency)}</span>
+              <span className="row-sub">{formatShortDate(t.executedAt)}, {t.executedAt.slice(0, 4)}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
