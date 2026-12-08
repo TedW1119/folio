@@ -8,9 +8,9 @@ import { Field } from '../components/Form';
 import { Sheet } from '../components/Sheet';
 
 const HELP: Record<RegisteredType, string> = {
-  TFSA: 'Enter the room CRA My Account shows and the date it applies to (usually January 1). Log every deposit and withdrawal after that date in Activity.',
-  FHSA: 'Enter your FHSA participation room from CRA My Account and the total you’ve contributed to FHSAs so far. Log deposits after the as-of date in Activity.',
-  RRSP: 'Enter the RRSP deduction limit from your latest Notice of Assessment. Deposits after the as-of date reduce it.',
+  TFSA: 'Enter the room CRA My Account shows and the date it applies to (usually January 1). The room is as of the start of that day, so log every deposit and withdrawal from that date on in Activity.',
+  FHSA: 'Enter your FHSA participation room from CRA My Account and the total you’ve contributed to FHSAs so far. Log deposits from the as-of date on in Activity.',
+  RRSP: 'Enter the RRSP deduction limit from your latest Notice of Assessment. Deposits from the as-of date on reduce it.',
 };
 
 export function BaselineSheet({ type, baseline, onClose }: { type: RegisteredType; baseline?: RoomBaseline; onClose: () => void }) {

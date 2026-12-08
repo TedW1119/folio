@@ -58,7 +58,7 @@ interface Price { ticker: string; currency: Currency; price: number; updatedAt: 
 interface RoomBaseline {   // one per registered account type
   type: 'TFSA' | 'FHSA' | 'RRSP';
   roomCad: number;         // available room as shown by CRA / NOA
-  asOf: string;            // ISO date; only activity strictly after this date counts
+  asOf: string;            // ISO date; room at the START of this day: activity on or after it counts
   // FHSA only:
   fhsaLifetimeContributed?: number; // total contributed up to asOf
 }
@@ -102,8 +102,8 @@ Every room calculation sums all accounts of the same type, because CRA limits ar
 **TFSA**
 - `room = baseline.roomCad`
 - For each calendar year Y after `year(asOf)` up to `year(today)`:
-  `room += tfsaAnnualLimits[Y] + withdrawals made in Y−1 (only those after asOf)`
-- `room -= deposits after asOf`
+  `room += tfsaAnnualLimits[Y] + withdrawals made in Y−1 (only those on or after asOf)`
+- `room -= deposits on or after asOf`
 - Also show: deposits this year, and withdrawals this year that come back on Jan 1 next year.
 - Missing limit for a year: treat it as 0 and show a prompt to enter it in Settings.
 
@@ -112,18 +112,18 @@ Every room calculation sums all accounts of the same type, because CRA limits ar
 - Year of `asOf`: `available = baseline.roomCad`.
 - **Each later year Y up to today:**
   - `carry = min(available_{Y-1} − deposits_{Y-1}, 8000)`, where `deposits_{Y-1}` counts
-    only deposits after `asOf`, because the baseline already reflects earlier ones. The carry can be
+    only deposits on or after `asOf`, because the baseline already reflects earlier ones. The carry can be
     negative: an over-contribution is absorbed by the next year's new room instead of being forgiven.
   - `available_Y = 8000 + carry`
 - Every year, cap by lifetime: `available ≤ 40000 − lifetimeContributed`, where
-  `lifetimeContributed = fhsaLifetimeContributed + deposits after asOf (through that year)`.
-- `remaining this year = available_currentYear − deposits this year (after asOf)`.
+  `lifetimeContributed = fhsaLifetimeContributed + deposits on or after asOf (through that year)`.
+- `remaining this year = available_currentYear − deposits this year (on or after asOf)`.
 - Withdrawals never restore room.
 - Shown: remaining this year, lifetime contributed / 40,000.
 - Simplification: assumes the account stays open and eligible. There is no 15-year or age-71 closure logic.
 
 **RRSP**
-- `room = baseline.roomCad − deposits after asOf`. Withdrawals do not restore room.
+- `room = baseline.roomCad − deposits on or after asOf`. Withdrawals do not restore room.
 - Show the $2,000 over-contribution buffer: "Over limit" appears only when room < −2,000. A negative
   room within the buffer shows "Using buffer".
 - Tell the user to update the baseline each year from the new Notice of Assessment.

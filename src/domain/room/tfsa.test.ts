@@ -26,13 +26,13 @@ describe('tfsaRoom', () => {
     expect(next.withdrawalsReturningNextYear).toBe(0);
   });
 
-  it('ignores flows on or before the baseline date and future-dated flows', () => {
+  it('ignores flows before the baseline date and future-dated flows, but counts the as-of day itself', () => {
     const flows = [
       makeFlow({ amountCad: 500, date: '2026-01-10' }),
       makeFlow({ amountCad: 500, date: '2026-01-15' }),
       makeFlow({ amountCad: 500, date: '2026-12-31' }),
     ];
-    expect(tfsaRoom(base, flows, limits, '2026-12-08').remaining).toBe(10000);
+    expect(tfsaRoom(base, flows, limits, '2026-12-08').remaining).toBe(9500);
   });
 
   it('ignores transfers between institutions', () => {

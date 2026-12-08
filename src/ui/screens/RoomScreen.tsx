@@ -55,7 +55,7 @@ export function RoomScreen({ data, today }: ScreenProps) {
     [data.accounts, data.cashFlows, data.baselines, data.settings.tfsaAnnualLimits, today],
   );
   const baseline = (type: RegisteredType) => data.baselines.find((b) => b.type === type);
-  const sinceLabel = (asOf: string) => (yearOf(asOf) === thisYear ? ` after ${formatShortDate(asOf)}` : '');
+  const sinceLabel = (asOf: string) => (yearOf(asOf) === thisYear ? ` since ${formatShortDate(asOf)}` : '');
 
   const tfsa = summary.TFSA, tfsaBase = baseline('TFSA');
   const fhsa = summary.FHSA, fhsaBase = baseline('FHSA');

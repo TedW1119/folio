@@ -60,7 +60,7 @@ export interface Price {
 export interface RoomBaseline {
   type: RegisteredType;
   roomCad: number;
-  asOf: string; // "YYYY-MM-DD"; only activity strictly after this date counts
+  asOf: string; // "YYYY-MM-DD"; room at the start of this day: activity on or after it counts
   fhsaLifetimeContributed?: number; // FHSA only: total contributed up to asOf
 }
 
