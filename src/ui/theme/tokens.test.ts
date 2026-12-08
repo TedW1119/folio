@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from './contrast';
-import { TEXT_TOKENS, dark, light, themeCss } from './tokens';
+import { TEXT_TOKENS, dark, darkHC, light, lightHC, themeCss } from './tokens';
 
 describe('contrast', () => {
   it('computes WCAG ratios', () => {
@@ -10,15 +10,22 @@ describe('contrast', () => {
 });
 
 describe('tokens', () => {
-  for (const [name, palette] of [['light', light], ['dark', dark]] as const) {
+  const palettes = [['light', light, 4.5], ['dark', dark, 4.5], ['lightHC', lightHC, 7], ['darkHC', darkHC, 7]] as const;
+  for (const [name, palette, min] of palettes) {
     for (const token of TEXT_TOKENS) {
-      it(`${name} ${token} meets 4.5:1 on surface and background`, () => {
-        expect(contrastRatio(palette[token], palette.surface)).toBeGreaterThanOrEqual(4.5);
-        expect(contrastRatio(palette[token], palette.bg)).toBeGreaterThanOrEqual(4.5);
+      it(`${name} ${token} meets ${min}:1 on surface and background`, () => {
+        expect(contrastRatio(palette[token], palette.surface)).toBeGreaterThanOrEqual(min);
+        expect(contrastRatio(palette[token], palette.bg)).toBeGreaterThanOrEqual(min);
       });
     }
-    it(`${name} onAccent meets 4.5:1 on accent`, () => {
-      expect(contrastRatio(palette.onAccent, palette.accent)).toBeGreaterThanOrEqual(4.5);
+    it(`${name} onAccent meets ${min}:1 on accent`, () => {
+      expect(contrastRatio(palette.onAccent, palette.accent)).toBeGreaterThanOrEqual(min);
+    });
+    it(`${name} onLoss meets ${min}:1 on loss (swipe Delete)`, () => {
+      expect(contrastRatio(palette.onLoss, palette.loss)).toBeGreaterThanOrEqual(min);
+    });
+    it(`${name} placeholder is lighter than secondary text`, () => {
+      expect(contrastRatio(palette.placeholder, palette.surface)).toBeLessThan(contrastRatio(palette.secondary, palette.surface));
     });
   }
 
@@ -26,5 +33,9 @@ describe('tokens', () => {
     const css = themeCss();
     expect(css).toContain('--on-accent:#FFFFFF;');
     expect(css).toContain('@media (prefers-color-scheme: dark)');
+    expect(css).toContain('@media (prefers-contrast: more)');
+    expect(css).toContain('@media (prefers-color-scheme: dark) and (prefers-contrast: more)');
+    expect(css).toContain('--on-loss:');
+    expect(css).toContain('--placeholder:');
   });
 });

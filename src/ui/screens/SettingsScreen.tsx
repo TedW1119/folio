@@ -82,7 +82,7 @@ export function SettingsScreen({ data }: ScreenProps) {
         <button type="button" className="row row-button accent" onClick={() => setSheet({ kind: 'account' })}>Add Account</button>
       </div>
 
-      <h2 className="section-header">Exchange Rate</h2>
+      <h2 className="section-header">Exchange rate</h2>
       <div className="group">
         <Field id="s-rate" label="USD → CAD" error={rateError}>
           <input id="s-rate" inputMode="decimal" value={rateText} onChange={(e) => setRateText(e.target.value)}
@@ -92,7 +92,7 @@ export function SettingsScreen({ data }: ScreenProps) {
       </div>
       <p className="section-footer">CAD per 1 USD. Used to include USD holdings in your CAD totals.</p>
 
-      <h2 className="section-header">Contribution Room</h2>
+      <h2 className="section-header">Contribution room</h2>
       <div className="group">
         {REGISTERED_TYPES.map((type) => {
           const b = data.baselines.find((x) => x.type === type);

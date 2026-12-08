@@ -109,7 +109,7 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
 
           {closed.length > 0 && (
             <>
-              <h2 className="section-header">Closed Positions</h2>
+              <h2 className="section-header">Closed positions</h2>
               <div className="group">
                 {closed.map((h) => (
                   <button key={h.key} type="button" className="row row-button" onClick={() => setSelectedKey(h.key)}>

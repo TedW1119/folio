@@ -40,7 +40,7 @@ h1, h2, p { margin: 0; }
 .nav-action svg { width: 24px; height: 24px; }
 
 /* Grouped lists */
-.section-header { font-size: 0.8125rem; font-weight: 400; text-transform: uppercase; color: var(--secondary); margin: 24px 16px 6px; letter-spacing: 0.02em; }
+.section-header { font-size: 0.8125rem; font-weight: 400; color: var(--secondary); margin: 24px 16px 6px; }
 .section-footer { font-size: 0.8125rem; color: var(--secondary); margin: 6px 16px 0; }
 .footnote { font-size: 0.8125rem; color: var(--secondary); }
 .group { background: var(--surface); border-radius: 10px; overflow: hidden; }
@@ -104,7 +104,7 @@ h1, h2, p { margin: 0; }
 }
 .field select { text-align-last: right; }
 .field input::-webkit-date-and-time-value { text-align: right; }
-.field input::placeholder { color: var(--secondary); }
+.field input::placeholder { color: var(--placeholder); opacity: 1; }
 .field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .field select:disabled { color: var(--secondary); opacity: 1; }
 .field-error { color: var(--loss); font-size: 0.8125rem; padding: 0 16px 8px; background: var(--surface); }
@@ -154,9 +154,9 @@ h1, h2, p { margin: 0; }
 /* Swipe rows */
 .swipe { position: relative; overflow: hidden; background: var(--surface); }
 .swipe-actions { position: absolute; top: 0; right: 0; bottom: 0; display: flex; }
-.swipe-actions button { width: 80px; border: 0; color: #FFFFFF; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
-.swipe-edit { background: #0066CC; }
-.swipe-delete { background: #C42B1C; }
+.swipe-actions button { width: 80px; border: 0; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.swipe-edit { background: var(--accent); color: var(--on-accent); }
+.swipe-delete { background: var(--loss); color: var(--on-loss); }
 .swipe-content { position: relative; transition: transform 0.2s ease; touch-action: pan-y; }
 .swipe-content.dragging { transition: none; }
 

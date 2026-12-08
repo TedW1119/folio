@@ -66,7 +66,7 @@ export function HoldingDetail({ holding: h, data, onBack, openEntry }: Props) {
         <InfoRow label="Realized Gain" value={<Delta amount={h.realized} pct={null} currency={h.currency} />} />
       </div>
 
-      <h2 className="section-header">Current Price</h2>
+      <h2 className="section-header">Current price</h2>
       <form className="group" onSubmit={savePrice} noValidate>
         <Field id="h-price" label={`Price (${h.currency})`} error={priceError}>
           <input id="h-price" inputMode="decimal" value={priceText} onChange={(e) => setPriceText(e.target.value)} placeholder="0.00" />
