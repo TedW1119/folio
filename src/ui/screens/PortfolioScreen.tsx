@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { needsBackup } from '../../domain/backup';
 import { formatMoney, formatShares } from '../../domain/format';
 import { EPS, computeHoldings, portfolioTotals, toCad, valueHolding } from '../../domain/holdings';
@@ -27,6 +27,21 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
     .map((h) => ({ h, v: valueHolding(h, data.priceMap.get(h.ticker)) }))
     .sort((a, b) => toCad(b.v.marketValue ?? b.h.totalCost, b.h.currency, rate) - toCad(a.v.marketValue ?? a.h.totalCost, a.h.currency, rate));
   const closed = holdings.filter((h) => h.shares <= EPS);
+
+  // Detail opens at the top; Back returns to where the list was.
+  const listScrollY = useRef<number | null>(null);
+  const openHolding = (key: string) => {
+    listScrollY.current = window.scrollY;
+    setSelectedKey(key);
+  };
+  useLayoutEffect(() => {
+    if (selectedKey !== null) {
+      window.scrollTo(0, 0);
+    } else if (listScrollY.current !== null) {
+      window.scrollTo(0, listScrollY.current);
+      listScrollY.current = null;
+    }
+  }, [selectedKey]);
 
   const selected = holdings.find((h) => h.key === selectedKey);
   if (selected) {
@@ -82,7 +97,7 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
           ) : (
             <div className="group">
               {open.map(({ h, v }) => (
-                <button key={h.key} type="button" className="row row-button" onClick={() => setSelectedKey(h.key)}>
+                <button key={h.key} type="button" className="row row-button" onClick={() => openHolding(h.key)}>
                   <span className="row-main">
                     <span className="row-title">{h.ticker}{h.currency === 'USD' && <span className="chip">USD</span>}</span>
                     <span className="row-sub num">{formatShares(h.shares)} shares{accountId === 'ALL' && ` · ${names.get(h.accountId)}`}</span>
@@ -112,7 +127,7 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
               <h2 className="section-header">Closed positions</h2>
               <div className="group">
                 {closed.map((h) => (
-                  <button key={h.key} type="button" className="row row-button" onClick={() => setSelectedKey(h.key)}>
+                  <button key={h.key} type="button" className="row row-button" onClick={() => openHolding(h.key)}>
                     <span className="row-main">
                       <span className="row-title">{h.ticker}</span>
                       <span className="row-sub">Sold · {names.get(h.accountId)}</span>

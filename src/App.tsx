@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { ErrorBannerProvider } from './ui/components/ErrorBanner';
 import { ErrorBoundary } from './ui/components/ErrorBoundary';
 import { TabBar, type TabId } from './ui/components/TabBar';
@@ -24,28 +24,43 @@ export default function App() {
   );
 }
 
+const TABS: TabId[] = ['portfolio', 'activity', 'room', 'settings'];
+
 function Shell() {
   const [tab, setTab] = useState<TabId>('portfolio');
   const [entry, setEntry] = useState<EntryTarget | null>(null);
   const data = useAppData();
+  const tabRef = useRef(tab);
+  const scrollByTab = useRef<Partial<Record<TabId, number>>>({});
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
+  // Every screen stays mounted (hidden when inactive) so filters and an open holding survive a tab switch.
+  const goTo = useCallback((next: TabId) => {
+    if (next === tabRef.current) return;
+    scrollByTab.current[tabRef.current] = window.scrollY;
+    tabRef.current = next;
+    setTab(next);
+  }, []);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, scrollByTab.current[tab] ?? 0);
   }, [tab]);
 
-  const props: ScreenProps = { data, openEntry: setEntry, goTo: setTab };
+  const props: ScreenProps = { data, openEntry: setEntry, goTo };
+  const screens: Record<TabId, typeof PortfolioScreen> = {
+    portfolio: PortfolioScreen, activity: ActivityScreen, room: RoomScreen, settings: SettingsScreen,
+  };
 
   return (
     <div className="app">
       {data.loaded && (
         <main>
-          {tab === 'portfolio' && <PortfolioScreen {...props} />}
-          {tab === 'activity' && <ActivityScreen {...props} />}
-          {tab === 'room' && <RoomScreen {...props} />}
-          {tab === 'settings' && <SettingsScreen {...props} />}
+          {TABS.map((id) => {
+            const Screen = screens[id];
+            return <div key={id} hidden={tab !== id}><Screen {...props} /></div>;
+          })}
         </main>
       )}
-      <TabBar current={tab} onChange={setTab} />
+      <TabBar current={tab} onChange={goTo} />
       {entry && data.loaded && <EntrySheet target={entry} data={data} onClose={() => setEntry(null)} />}
     </div>
   );

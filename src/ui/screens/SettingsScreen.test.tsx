@@ -4,7 +4,7 @@ import { db } from '../../db/db';
 import { getSettings } from '../../db/repo';
 import { serializeBackup } from '../../domain/backup';
 import { TFSA_ANNUAL_LIMITS } from '../../domain/tfsaLimits';
-import { goToTab, renderApp, resetDb } from '../../test/helpers';
+import { activeScreen, goToTab, renderApp, resetDb } from '../../test/helpers';
 
 beforeEach(resetDb);
 
@@ -17,7 +17,7 @@ describe('SettingsScreen', () => {
     await user.type(within(dialog).getByLabelText('Name'), 'Wealthsimple RRSP');
     await user.selectOptions(within(dialog).getByLabelText('Type'), 'RRSP');
     await user.click(within(dialog).getByRole('button', { name: 'Add Account' }));
-    expect(await screen.findByText('Wealthsimple RRSP')).toBeInTheDocument();
+    expect(await activeScreen().findByText('Wealthsimple RRSP')).toBeInTheDocument();
     expect((await db.accounts.toArray())[0].type).toBe('RRSP');
   });
 
@@ -55,7 +55,7 @@ describe('SettingsScreen', () => {
       settings: { usdCadRate: 1.35, tfsaAnnualLimits: TFSA_ANNUAL_LIMITS },
     });
     fireEvent.change(input, { target: { files: [new File([backup], 'b.json', { type: 'application/json' })] } });
-    expect(await screen.findByText('Restored TFSA')).toBeInTheDocument();
+    expect(await activeScreen().findByText('Restored TFSA')).toBeInTheDocument();
     expect(confirm).toHaveBeenCalled();
     confirm.mockRestore();
   });
