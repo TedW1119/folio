@@ -9,6 +9,7 @@ import {
 } from '../../domain/validation';
 import { Field } from '../components/Form';
 import { SegmentedControl } from '../components/SegmentedControl';
+import { safeWrite, useErrorBanner, useRun } from '../components/ErrorBanner';
 import { useToast } from '../components/Toast';
 import type { AppDataView } from '../useAppData';
 import { defaultAccountId } from './defaults';
@@ -22,6 +23,8 @@ interface Props {
 
 export function TradeForm({ trade, data, onDirtyChange, onDone }: Props) {
   const toast = useToast();
+  const { report } = useErrorBanner();
+  const { run, busy: saving } = useRun();
   const [initial] = useState<TradeDraft>(() =>
     trade
       ? tradeToDraft(trade)
@@ -32,7 +35,6 @@ export function TradeForm({ trade, data, onDirtyChange, onDone }: Props) {
   );
   const [draft, setDraft] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
-  const [saving, setSaving] = useState(false);
   const knownTickers = useMemo(() => [...new Set(data.trades.map((t) => t.ticker))].sort(), [data.trades]);
 
   const accountIds = data.accounts.map((a) => a.id);
@@ -58,18 +60,19 @@ export function TradeForm({ trade, data, onDirtyChange, onDone }: Props) {
     setSubmitted(true);
     const errs = validateTrade(draft, { trades: data.trades, accountIds, editingId: trade?.id });
     if (Object.keys(errs).length > 0) return;
-    setSaving(true);
     const saved = draftToTrade(draft, trade?.id ?? newId());
-    await saveTrade(saved);
-    if (!data.priceMap.has(saved.ticker)) await setPrice(saved.ticker, saved.currency, saved.price);
-    await updateSettings({ lastAccountId: saved.accountId });
-    onDone();
+    const ok = await run(async () => {
+      await saveTrade(saved);
+      if (!data.priceMap.has(saved.ticker)) await setPrice(saved.ticker, saved.currency, saved.price);
+      await updateSettings({ lastAccountId: saved.accountId });
+    });
+    if (ok) onDone();
   }
 
   async function remove() {
     if (!trade) return;
-    await deleteTrade(trade.id);
-    toast('Trade deleted', () => { void saveTrade(trade); });
+    if (!(await run(() => deleteTrade(trade.id)))) return;
+    toast('Trade deleted', () => { void safeWrite(() => saveTrade(trade), report); });
     onDone();
   }
 
@@ -116,7 +119,7 @@ export function TradeForm({ trade, data, onDirtyChange, onDone }: Props) {
       <p className="section-footer num">{draft.side === 'BUY' ? 'Total cost' : 'Net proceeds'}: {formatMoney(total, draft.currency)}</p>
       <div className="stack">
         <button type="submit" className="btn btn-primary" disabled={saving}>Save Trade</button>
-        {trade && <button type="button" className="btn btn-destructive" onClick={() => void remove()}>Delete Trade</button>}
+        {trade && <button type="button" className="btn btn-destructive" disabled={saving} onClick={() => void remove()}>Delete Trade</button>}
       </div>
     </form>
   );

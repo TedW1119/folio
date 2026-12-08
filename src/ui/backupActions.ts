@@ -1,8 +1,14 @@
+import { useCallback } from 'react';
 import { exportAll, markBackedUp } from '../db/repo';
 import { serializeBackup } from '../domain/backup';
 import { todayIso } from '../domain/dates';
+import { safeWrite, useErrorBanner } from './components/ErrorBanner';
+import { useToast } from './components/Toast';
 
-/** Exports via the iOS share sheet when available, else a file download. Returns false if the user cancelled. */
+/**
+ * Exports via the iOS share sheet when available, else a file download. Returns false if the user cancelled.
+ * Doesn't record the backup; callers do that with markBackedUp so a failed write is reported separately.
+ */
 export async function exportBackupFile(): Promise<boolean> {
   const text = serializeBackup(await exportAll());
   const name = `folio-backup-${todayIso()}.json`;
@@ -24,8 +30,23 @@ export async function exportBackupFile(): Promise<boolean> {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  await markBackedUp();
   return true;
+}
+
+/** Export button handler shared by Portfolio and Settings. */
+export function useExportBackup(): () => Promise<void> {
+  const toast = useToast();
+  const { report } = useErrorBanner();
+  return useCallback(async () => {
+    let exported: boolean;
+    try {
+      exported = await exportBackupFile();
+    } catch (e) {
+      toast(`Couldn’t export: ${(e as Error).message}`);
+      return;
+    }
+    if (exported && (await safeWrite(() => markBackedUp(), report))) toast('Backup exported');
+  }, [toast, report]);
 }
 
 export function readFileText(file: File): Promise<string> {

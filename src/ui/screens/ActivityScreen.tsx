@@ -6,6 +6,7 @@ import { CASH_FLOW_LABEL, type CashFlow, type Trade } from '../../domain/types';
 import { Empty } from '../components/Empty';
 import { IconPlus } from '../components/Icons';
 import { NavBar } from '../components/NavBar';
+import { safeWrite, useErrorBanner } from '../components/ErrorBanner';
 import { SwipeRow } from '../components/SwipeRow';
 import { useToast } from '../components/Toast';
 import type { EntryTarget } from '../entry/types';
@@ -26,6 +27,7 @@ const matches = (i: Item, filter: Filter) =>
 
 export function ActivityScreen({ data, openEntry }: ScreenProps) {
   const toast = useToast();
+  const { report } = useErrorBanner();
   const [accountId, setAccountId] = useState('ALL');
   const [filter, setFilter] = useState<Filter>('ALL');
   const names = useMemo(() => new Map(data.accounts.map((a) => [a.id, a.name])), [data.accounts]);
@@ -51,11 +53,13 @@ export function ActivityScreen({ data, openEntry }: ScreenProps) {
 
   async function remove(i: Item) {
     if (i.kind === 'trade') {
-      await deleteTrade(i.id);
-      toast('Trade deleted', () => { void saveTrade(i.trade); });
+      if (!(await safeWrite(() => deleteTrade(i.id), report))) return;
+      const trade = i.trade;
+      toast('Trade deleted', () => { void safeWrite(() => saveTrade(trade), report); });
     } else {
-      await deleteCashFlow(i.id);
-      toast(`${CASH_FLOW_LABEL[i.flow.kind]} deleted`, () => { void saveCashFlow(i.flow); });
+      if (!(await safeWrite(() => deleteCashFlow(i.id), report))) return;
+      const flow = i.flow;
+      toast(`${CASH_FLOW_LABEL[flow.kind]} deleted`, () => { void safeWrite(() => saveCashFlow(flow), report); });
     }
   }
 

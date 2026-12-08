@@ -5,6 +5,7 @@ import { newId } from '../../domain/id';
 import { CASH_FLOW_KINDS, CASH_FLOW_LABEL, type CashFlow, type CashFlowKind } from '../../domain/types';
 import { cashFlowToDraft, draftToCashFlow, validateCash, type CashDraft } from '../../domain/validation';
 import { Field } from '../components/Form';
+import { safeWrite, useErrorBanner, useRun } from '../components/ErrorBanner';
 import { useToast } from '../components/Toast';
 import type { AppDataView } from '../useAppData';
 import { defaultAccountId } from './defaults';
@@ -22,12 +23,13 @@ interface Props {
 
 export function CashForm({ flow, data, onDirtyChange, onDone }: Props) {
   const toast = useToast();
+  const { report } = useErrorBanner();
+  const { run, busy: saving } = useRun();
   const [initial] = useState<CashDraft>(() =>
     flow ? cashFlowToDraft(flow) : { accountId: defaultAccountId(data), kind: 'DEPOSIT', amount: '', date: todayIso(), note: '' },
   );
   const [draft, setDraft] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
-  const [saving, setSaving] = useState(false);
   const accountIds = data.accounts.map((a) => a.id);
   const errors = submitted ? validateCash(draft, { accountIds }) : {};
   const isTransfer = draft.kind === 'TRANSFER_IN' || draft.kind === 'TRANSFER_OUT';
@@ -42,17 +44,18 @@ export function CashForm({ flow, data, onDirtyChange, onDone }: Props) {
     e.preventDefault();
     setSubmitted(true);
     if (Object.keys(validateCash(draft, { accountIds })).length > 0) return;
-    setSaving(true);
     const saved = draftToCashFlow(draft, flow?.id ?? newId());
-    await saveCashFlow(saved);
-    await updateSettings({ lastAccountId: saved.accountId });
-    onDone();
+    const ok = await run(async () => {
+      await saveCashFlow(saved);
+      await updateSettings({ lastAccountId: saved.accountId });
+    });
+    if (ok) onDone();
   }
 
   async function remove() {
     if (!flow) return;
-    await deleteCashFlow(flow.id);
-    toast(`${NOUN[flow.kind]} deleted`, () => { void saveCashFlow(flow); });
+    if (!(await run(() => deleteCashFlow(flow.id)))) return;
+    toast(`${NOUN[flow.kind]} deleted`, () => { void safeWrite(() => saveCashFlow(flow), report); });
     onDone();
   }
 
@@ -86,7 +89,7 @@ export function CashForm({ flow, data, onDirtyChange, onDone }: Props) {
       </p>
       <div className="stack">
         <button type="submit" className="btn btn-primary" disabled={saving}>Save {NOUN[draft.kind]}</button>
-        {flow && <button type="button" className="btn btn-destructive" onClick={() => void remove()}>Delete {NOUN[flow.kind]}</button>}
+        {flow && <button type="button" className="btn btn-destructive" disabled={saving} onClick={() => void remove()}>Delete {NOUN[flow.kind]}</button>}
       </div>
     </form>
   );

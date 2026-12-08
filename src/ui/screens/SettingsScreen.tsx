@@ -5,7 +5,8 @@ import { formatDate, formatInstant } from '../../domain/dates';
 import { formatMoney } from '../../domain/format';
 import { ACCOUNT_TYPE_LABEL, REGISTERED_TYPES, type Account, type RegisteredType } from '../../domain/types';
 import { parseAmount } from '../../domain/validation';
-import { exportBackupFile, readFileText } from '../backupActions';
+import { readFileText, useExportBackup } from '../backupActions';
+import { useRun } from '../components/ErrorBanner';
 import { Field } from '../components/Form';
 import { IconChevronRight } from '../components/Icons';
 import { NavBar } from '../components/NavBar';
@@ -24,6 +25,8 @@ type OpenSheet =
 
 export function SettingsScreen({ data }: ScreenProps) {
   const toast = useToast();
+  const { run } = useRun();
+  const onExport = useExportBackup();
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [rateText, setRateText] = useState(String(data.settings.usdCadRate));
   const [rateError, setRateError] = useState('');
@@ -40,30 +43,27 @@ export function SettingsScreen({ data }: ScreenProps) {
     }
     setRateError('');
     if (r !== data.settings.usdCadRate) {
-      await updateSettings({ usdCadRate: r });
-      toast('Exchange rate updated');
-    }
-  }
-
-  async function onExport() {
-    try {
-      if (await exportBackupFile()) toast('Backup exported');
-    } catch (e) {
-      toast(`Couldn’t export: ${(e as Error).message}`);
+      if (await run(() => updateSettings({ usdCadRate: r }))) toast('Exchange rate updated');
     }
   }
 
   async function onImportFile(file: File) {
     setImportError('');
-    const result = parseBackup(await readFileText(file));
+    let text: string;
+    try {
+      text = await readFileText(file);
+    } catch (e) {
+      setImportError((e as Error).message || 'Couldn’t read the file.');
+      return;
+    }
+    const result = parseBackup(text);
     if (!result.ok) {
       setImportError(result.error);
       return;
     }
     const when = result.exportedAt ? formatInstant(result.exportedAt) : 'an unknown date';
     if (!window.confirm(`Replace all data on this iPhone with the backup from ${when}? This can’t be undone.`)) return;
-    await replaceAll(result.data);
-    toast('Backup restored');
+    if (await run(() => replaceAll(result.data))) toast('Backup restored');
   }
 
   return (

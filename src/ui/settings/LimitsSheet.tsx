@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { updateSettings } from '../../db/repo';
 import { todayIso, yearOf } from '../../domain/dates';
 import { parseAmount } from '../../domain/validation';
+import { useRun } from '../components/ErrorBanner';
 import { Field } from '../components/Form';
 import { Sheet } from '../components/Sheet';
 
@@ -10,6 +11,7 @@ export function LimitsSheet({ limits, onClose }: { limits: Record<number, number
   for (let y = yearOf(todayIso()) + 1; y >= 2009; y--) years.push(y);
   const toText = (y: number) => (limits[y] !== undefined ? String(limits[y]) : '');
   const [values, setValues] = useState<Record<number, string>>(() => Object.fromEntries(years.map((y) => [y, toText(y)])));
+  const { run, busy } = useRun();
   const [error, setError] = useState('');
   const dirty = years.some((y) => values[y] !== toText(y));
 
@@ -26,8 +28,8 @@ export function LimitsSheet({ limits, onClose }: { limits: Record<number, number
       }
       next[y] = n;
     }
-    await updateSettings({ tfsaAnnualLimits: next });
-    onClose();
+    setError('');
+    if (await run(() => updateSettings({ tfsaAnnualLimits: next }))) onClose();
   }
 
   return (
@@ -45,7 +47,7 @@ export function LimitsSheet({ limits, onClose }: { limits: Record<number, number
           ))}
         </div>
         {error && <p className="section-footer loss" role="alert">{error}</p>}
-        <div className="stack"><button type="submit" className="btn btn-primary">Save Limits</button></div>
+        <div className="stack"><button type="submit" className="btn btn-primary" disabled={busy}>Save Limits</button></div>
       </form>
     </Sheet>
   );

@@ -5,6 +5,7 @@ import { formatMoney, formatShares } from '../../domain/format';
 import { valueHolding, type Holding } from '../../domain/holdings';
 import { parseAmount } from '../../domain/validation';
 import { Delta } from '../components/Delta';
+import { useRun } from '../components/ErrorBanner';
 import { Field, InfoRow } from '../components/Form';
 import { IconChevronLeft } from '../components/Icons';
 import { NavBar } from '../components/NavBar';
@@ -21,6 +22,7 @@ interface Props {
 
 export function HoldingDetail({ holding: h, data, onBack, openEntry }: Props) {
   const toast = useToast();
+  const { run, busy } = useRun();
   const price = data.priceMap.get(h.ticker);
   const v = valueHolding(h, price);
   const [priceText, setPriceText] = useState(price && price.currency === h.currency ? String(price.price) : '');
@@ -35,8 +37,7 @@ export function HoldingDetail({ holding: h, data, onBack, openEntry }: Props) {
       return;
     }
     setPriceError('');
-    await setPrice(h.ticker, h.currency, p);
-    toast(`${h.ticker} price updated`);
+    if (await run(() => setPrice(h.ticker, h.currency, p))) toast(`${h.ticker} price updated`);
   }
 
   return (
@@ -70,7 +71,7 @@ export function HoldingDetail({ holding: h, data, onBack, openEntry }: Props) {
         <Field id="h-price" label={`Price (${h.currency})`} error={priceError}>
           <input id="h-price" inputMode="decimal" value={priceText} onChange={(e) => setPriceText(e.target.value)} placeholder="0.00" />
         </Field>
-        <div className="row"><button type="submit" className="btn btn-plain">Update Price</button></div>
+        <div className="row"><button type="submit" className="btn btn-plain" disabled={busy}>Update Price</button></div>
       </form>
       <p className="section-footer">
         {price ? `Updated ${formatInstant(price.updatedAt)}.` : 'No price yet. Enter the latest price to see market value.'}

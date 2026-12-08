@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ErrorBannerProvider } from './ui/components/ErrorBanner';
 import { ErrorBoundary } from './ui/components/ErrorBoundary';
 import { TabBar, type TabId } from './ui/components/TabBar';
 import { ToastProvider } from './ui/components/Toast';
@@ -14,9 +15,11 @@ import { useAppData } from './ui/useAppData';
 export default function App() {
   return (
     <ErrorBoundary>
-      <ToastProvider>
-        <Shell />
-      </ToastProvider>
+      <ErrorBannerProvider>
+        <ToastProvider>
+          <Shell />
+        </ToastProvider>
+      </ErrorBannerProvider>
     </ErrorBoundary>
   );
 }

@@ -2,17 +2,16 @@ import { useMemo, useState } from 'react';
 import { needsBackup } from '../../domain/backup';
 import { formatMoney, formatShares } from '../../domain/format';
 import { EPS, computeHoldings, portfolioTotals, toCad, valueHolding } from '../../domain/holdings';
-import { exportBackupFile } from '../backupActions';
+import { useExportBackup } from '../backupActions';
 import { Delta, PctDelta } from '../components/Delta';
 import { Empty } from '../components/Empty';
 import { IconChevronRight } from '../components/Icons';
 import { NavBar } from '../components/NavBar';
-import { useToast } from '../components/Toast';
 import { HoldingDetail } from './HoldingDetail';
 import type { ScreenProps } from './types';
 
 export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
-  const toast = useToast();
+  const onExport = useExportBackup();
   const [accountId, setAccountId] = useState('ALL');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const rate = data.settings.usdCadRate;
@@ -35,14 +34,6 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
   }
 
   const showBackup = needsBackup(data.settings.lastBackupAt) && data.trades.length + data.cashFlows.length > 0;
-
-  async function onExport() {
-    try {
-      if (await exportBackupFile()) toast('Backup exported');
-    } catch (e) {
-      toast(`Couldn’t export: ${(e as Error).message}`);
-    }
-  }
 
   return (
     <div className="screen">

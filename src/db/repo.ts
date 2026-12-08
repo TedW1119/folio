@@ -29,12 +29,19 @@ export async function renameAccount(id: string, name: string): Promise<void> {
   await db.accounts.update(id, { name: name.trim() });
 }
 
+export class AccountHasActivityError extends Error {
+  constructor() {
+    super('This account has activity. Delete its trades and cash flows first.');
+    this.name = 'AccountHasActivityError';
+  }
+}
+
 export async function deleteAccount(id: string): Promise<void> {
   const [trades, flows] = await Promise.all([
     db.trades.where('accountId').equals(id).count(),
     db.cashFlows.where('accountId').equals(id).count(),
   ]);
-  if (trades + flows > 0) throw new Error('This account has activity. Delete its trades and cash flows first.');
+  if (trades + flows > 0) throw new AccountHasActivityError();
   await db.accounts.delete(id);
 }
 

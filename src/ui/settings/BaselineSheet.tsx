@@ -3,6 +3,7 @@ import { saveBaseline } from '../../db/repo';
 import { todayIso } from '../../domain/dates';
 import type { RegisteredType, RoomBaseline } from '../../domain/types';
 import { parseAmount } from '../../domain/validation';
+import { useRun } from '../components/ErrorBanner';
 import { Field } from '../components/Form';
 import { Sheet } from '../components/Sheet';
 
@@ -19,6 +20,7 @@ export function BaselineSheet({ type, baseline, onClose }: { type: RegisteredTyp
   const [room, setRoom] = useState(initialRoom);
   const [asOf, setAsOf] = useState(initialAsOf);
   const [lifetime, setLifetime] = useState(initialLifetime);
+  const { run, busy } = useRun();
   const [errors, setErrors] = useState<{ room?: string; asOf?: string; lifetime?: string }>({});
   const dirty = room !== initialRoom || asOf !== initialAsOf || lifetime !== initialLifetime;
 
@@ -36,8 +38,8 @@ export function BaselineSheet({ type, baseline, onClose }: { type: RegisteredTyp
     }
     setErrors(errs);
     if (Object.keys(errs).length > 0 || roomCad === null) return;
-    await saveBaseline({ type, roomCad, asOf, ...(type === 'FHSA' ? { fhsaLifetimeContributed: lifetimeCad } : {}) });
-    onClose();
+    const ok = await run(() => saveBaseline({ type, roomCad, asOf, ...(type === 'FHSA' ? { fhsaLifetimeContributed: lifetimeCad } : {}) }));
+    if (ok) onClose();
   }
 
   return (
@@ -57,7 +59,7 @@ export function BaselineSheet({ type, baseline, onClose }: { type: RegisteredTyp
           )}
         </div>
         <p className="section-footer">{HELP[type]}</p>
-        <div className="stack"><button type="submit" className="btn btn-primary">Save Room</button></div>
+        <div className="stack"><button type="submit" className="btn btn-primary" disabled={busy}>Save Room</button></div>
       </form>
     </Sheet>
   );
