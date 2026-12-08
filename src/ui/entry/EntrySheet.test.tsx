@@ -80,4 +80,32 @@ describe('EntrySheet', () => {
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(async () => expect(await db.trades.count()).toBe(1));
   });
+
+  it('asks before switching Trade to Cash with unsaved changes', async () => {
+    await addAccount('TFSA', 'TFSA');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const user = userEvent.setup();
+    render(<Harness target={{ kind: 'new' }} onClose={vi.fn()} />);
+    await user.type(await screen.findByLabelText('Ticker'), 'VFV.TO');
+    await user.click(screen.getByRole('radio', { name: 'Cash' }));
+    expect(confirm).toHaveBeenCalledWith('Discard your changes?');
+    expect(screen.getByRole('radio', { name: 'Trade' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText('Ticker')).toHaveValue('VFV.TO');
+
+    confirm.mockReturnValue(true);
+    await user.click(screen.getByRole('radio', { name: 'Cash' }));
+    expect(screen.getByLabelText('Amount (CAD)')).toBeInTheDocument();
+    confirm.mockRestore();
+  });
+
+  it('switches without asking when nothing changed', async () => {
+    await addAccount('TFSA', 'TFSA');
+    const confirm = vi.spyOn(window, 'confirm');
+    const user = userEvent.setup();
+    render(<Harness target={{ kind: 'new' }} onClose={vi.fn()} />);
+    await user.click(await screen.findByRole('radio', { name: 'Cash' }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Amount (CAD)')).toBeInTheDocument();
+    confirm.mockRestore();
+  });
 });

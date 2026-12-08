@@ -10,6 +10,12 @@ import type { EntryTarget } from './types';
 export function EntrySheet({ target, data, onClose }: { target: EntryTarget; data: AppDataView; onClose: () => void }) {
   const [mode, setMode] = useState<'trade' | 'cash'>(target.kind === 'cash' ? 'cash' : 'trade');
   const [dirty, setDirty] = useState(false);
+  const switchMode = (next: 'trade' | 'cash') => {
+    if (next === mode) return;
+    if (dirty && !window.confirm('Discard your changes?')) return;
+    setMode(next);
+    setDirty(false);
+  };
   const title = target.kind === 'new' ? 'New Activity' : target.kind === 'trade' ? 'Edit Trade' : 'Edit Cash Flow';
 
   return (
@@ -20,7 +26,7 @@ export function EntrySheet({ target, data, onClose }: { target: EntryTarget; dat
         <>
           {target.kind === 'new' && (
             <div className="sheet-section">
-              <SegmentedControl label="Activity type" value={mode} onChange={(m) => { setMode(m); setDirty(false); }}
+              <SegmentedControl label="Activity type" value={mode} onChange={switchMode}
                 options={[{ value: 'trade', label: 'Trade' }, { value: 'cash', label: 'Cash' }]} />
             </div>
           )}
