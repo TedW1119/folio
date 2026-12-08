@@ -87,7 +87,10 @@ Holdings are derived from trades and are never stored. A holding is keyed by
 - **Overselling:** a sell larger than the current `qty` (at its `executedAt`) is rejected at entry. If an edit
   later causes an oversell, the calculation flags the holding as invalid instead of going negative.
 - **Market value:** `qty * price`, using the manual price. Unrealized = market value − totalCost.
-  With no price entered, show cost only and label it "No price".
+  With no price entered, show cost only and label it "No price". When a trade is saved for a
+  ticker that has no price yet, seed the price from that trade's price.
+- Portfolio total value counts unpriced holdings at cost. Unrealized gain covers priced holdings only,
+  with a note giving the number of unpriced holdings.
 - **Portfolio totals in CAD:** USD amounts × `usdCadRate`.
 - Use a small floating-point tolerance (1e-9) for zero checks on fractional shares.
 
@@ -108,8 +111,9 @@ Every room calculation sums all accounts of the same type, because CRA limits ar
 - Constants: annual 8,000; carry-forward cap 8,000; lifetime 40,000.
 - Year of `asOf`: `available = baseline.roomCad`.
 - **Each later year Y up to today:**
-  - `carry = min(max(available_{Y-1} − deposits_{Y-1}, 0), 8000)`, where `deposits_{Y-1}` counts
-    only deposits after `asOf`, because the baseline already reflects earlier ones
+  - `carry = min(available_{Y-1} − deposits_{Y-1}, 8000)`, where `deposits_{Y-1}` counts
+    only deposits after `asOf`, because the baseline already reflects earlier ones. The carry can be
+    negative: an over-contribution is absorbed by the next year's new room instead of being forgiven.
   - `available_Y = 8000 + carry`
 - Every year, cap by lifetime: `available ≤ 40000 − lifetimeContributed`, where
   `lifetimeContributed = fhsaLifetimeContributed + deposits after asOf (through that year)`.
