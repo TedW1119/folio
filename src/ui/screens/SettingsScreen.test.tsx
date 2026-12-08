@@ -58,6 +58,27 @@ describe('SettingsScreen', () => {
     expect(await db.accounts.count()).toBe(1);
   });
 
+  it('offers a Share Backup button when iOS rejects the share sheet after async work', async () => {
+    const share = vi.fn()
+      .mockRejectedValueOnce(new DOMException('Must be handling a user gesture', 'NotAllowedError'))
+      .mockResolvedValueOnce(undefined);
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+    try {
+      const user = await renderApp();
+      await goToTab(user, 'Settings');
+      await user.click(screen.getByRole('button', { name: 'Export Backup' }));
+      await user.click(await screen.findByRole('button', { name: 'Share Backup' }));
+      expect(share).toHaveBeenCalledTimes(2);
+      expect(share.mock.calls[1][0].files[0]).toBeInstanceOf(File);
+      expect(await screen.findByText('Backup exported')).toBeInTheDocument();
+      expect((await getSettings()).lastBackupAt).toBeDefined();
+    } finally {
+      delete (navigator as { canShare?: unknown }).canShare;
+      delete (navigator as { share?: unknown }).share;
+    }
+  });
+
   it('sets a TFSA baseline', async () => {
     const user = await renderApp();
     await goToTab(user, 'Settings');
