@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { setPrice } from '../../db/repo';
 import { formatInstant, formatShortDate } from '../../domain/dates';
 import { formatMoney, formatShares } from '../../domain/format';
@@ -25,7 +25,15 @@ export function HoldingDetail({ holding: h, data, onBack, openEntry }: Props) {
   const { run, busy } = useRun();
   const price = data.priceMap.get(h.ticker);
   const v = valueHolding(h, price);
-  const [priceText, setPriceText] = useState(price && price.currency === h.currency ? String(price.price) : '');
+  const storedPrice = price && price.currency === h.currency ? String(price.price) : '';
+  const [priceText, setPriceText] = useState(storedPrice);
+  const priceInput = useRef<HTMLInputElement>(null);
+  // Pick up a price saved elsewhere (e.g. a new trade), unless the user is editing the field.
+  const updatedAt = price?.updatedAt;
+  useEffect(() => {
+    if (document.activeElement !== priceInput.current) setPriceText(storedPrice);
+    // Keyed on updatedAt only: resync when the stored price changes, not on every keystroke.
+  }, [updatedAt]);
   const [priceError, setPriceError] = useState('');
   const account = data.accounts.find((a) => a.id === h.accountId);
 
@@ -69,7 +77,7 @@ export function HoldingDetail({ holding: h, data, onBack, openEntry }: Props) {
       <h2 className="section-header">Current price</h2>
       <form className="group" onSubmit={savePrice} noValidate>
         <Field id="h-price" label={`Price (${h.currency})`} error={priceError}>
-          <input id="h-price" inputMode="decimal" value={priceText} onChange={(e) => setPriceText(e.target.value)} placeholder="0.00" />
+          <input id="h-price" ref={priceInput} inputMode="decimal" value={priceText} onChange={(e) => setPriceText(e.target.value)} placeholder="0.00" />
         </Field>
         <div className="row"><button type="submit" className="btn btn-plain" disabled={busy}>Update Price</button></div>
       </form>

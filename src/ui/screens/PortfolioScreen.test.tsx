@@ -37,6 +37,19 @@ describe('PortfolioScreen', () => {
     expect(await screen.findByRole('heading', { name: 'Portfolio', level: 1 })).toBeInTheDocument();
   });
 
+  it('picks up a price saved elsewhere while the detail is open', async () => {
+    const a = await addAccount('TFSA', 'TFSA');
+    await saveTrade(makeTrade({ accountId: a.id, ticker: 'VFV.TO' }));
+    await setPrice('VFV.TO', 'CAD', 110, new Date('2026-12-01T00:00:00Z'));
+    await updateSettings({ lastBackupAt: new Date().toISOString() });
+    const user = await renderApp();
+    await user.click(await screen.findByText('VFV.TO'));
+    const input = await screen.findByLabelText('Price (CAD)');
+    expect(input).toHaveValue('110');
+    await setPrice('VFV.TO', 'CAD', 125, new Date('2026-12-02T00:00:00Z'));
+    await waitFor(() => expect(input).toHaveValue('125'));
+  });
+
   it('shows the backup banner when never backed up', async () => {
     const a = await addAccount('TFSA', 'TFSA');
     await saveTrade(makeTrade({ accountId: a.id }));

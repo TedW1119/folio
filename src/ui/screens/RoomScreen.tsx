@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { formatDate, formatShortDate, todayIso, yearOf } from '../../domain/dates';
+import { formatDate, formatShortDate, yearOf } from '../../domain/dates';
 import { formatMoney } from '../../domain/format';
 import { FHSA_LIFETIME } from '../../domain/room/fhsa';
 import { RRSP_BUFFER } from '../../domain/room/rrsp';
@@ -47,9 +47,8 @@ function Remaining({ amount }: { amount: number }) {
   );
 }
 
-export function RoomScreen({ data }: ScreenProps) {
+export function RoomScreen({ data, today }: ScreenProps) {
   const [setupType, setSetupType] = useState<RegisteredType | null>(null);
-  const today = todayIso();
   const thisYear = yearOf(today);
   const summary = useMemo(
     () => roomSummary(data.accounts, data.cashFlows, data.baselines, data.settings.tfsaAnnualLimits, today),

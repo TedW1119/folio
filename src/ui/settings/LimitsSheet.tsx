@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { updateSettings } from '../../db/repo';
-import { todayIso, yearOf } from '../../domain/dates';
+import { yearOf } from '../../domain/dates';
 import { parseAmount } from '../../domain/validation';
 import { useRun } from '../components/ErrorBanner';
 import { Field } from '../components/Form';
 import { Sheet } from '../components/Sheet';
 
-export function LimitsSheet({ limits, onClose }: { limits: Record<number, number>; onClose: () => void }) {
+export function LimitsSheet({ limits, today, onClose }: { limits: Record<number, number>; today: string; onClose: () => void }) {
   const years: number[] = [];
-  for (let y = yearOf(todayIso()) + 1; y >= 2009; y--) years.push(y);
+  for (let y = yearOf(today) + 1; y >= 2009; y--) years.push(y);
   const toText = (y: number) => (limits[y] !== undefined ? String(limits[y]) : '');
   const [values, setValues] = useState<Record<number, string>>(() => Object.fromEntries(years.map((y) => [y, toText(y)])));
   const { run, busy } = useRun();

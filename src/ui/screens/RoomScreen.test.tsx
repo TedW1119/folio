@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../db/db';
 import { addAccount, saveBaseline, saveCashFlow } from '../../db/repo';
@@ -56,5 +56,14 @@ describe('RoomScreen', () => {
 
     await saveCashFlow(makeFlow({ accountId: a.id, amountCad: 9000, date: '2026-04-01' }));
     expect(await screen.findByText('Over-contributed by $2,000.00')).toBeInTheDocument();
+  });
+
+  it('refreshes today when the app returns to the foreground', async () => {
+    const user = await renderApp();
+    await goToTab(user, 'Room');
+    expect(screen.getByText(/As of Dec 8, 2026\./)).toBeInTheDocument();
+    vi.setSystemTime(new Date(2027, 0, 2, 9, 0));
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(await screen.findByText(/As of Jan 2, 2027\./)).toBeInTheDocument();
   });
 });

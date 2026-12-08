@@ -23,7 +23,7 @@ type OpenSheet =
   | { kind: 'limits' }
   | null;
 
-export function SettingsScreen({ data }: ScreenProps) {
+export function SettingsScreen({ data, today }: ScreenProps) {
   const toast = useToast();
   const { run } = useRun();
   const onExport = useExportBackup();
@@ -141,7 +141,7 @@ export function SettingsScreen({ data }: ScreenProps) {
       {sheet?.kind === 'baseline' && (
         <BaselineSheet type={sheet.type} baseline={data.baselines.find((b) => b.type === sheet.type)} onClose={() => setSheet(null)} />
       )}
-      {sheet?.kind === 'limits' && <LimitsSheet limits={data.settings.tfsaAnnualLimits} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'limits' && <LimitsSheet limits={data.settings.tfsaAnnualLimits} today={today} onClose={() => setSheet(null)} />}
     </div>
   );
 }

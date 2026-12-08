@@ -6,4 +6,6 @@ export interface ScreenProps {
   data: AppDataView;
   openEntry: (target: EntryTarget) => void;
   goTo: (tab: TabId) => void;
+  /** Today's local date (YYYY-MM-DD), refreshed when the app returns to the foreground. */
+  today: string;
 }
