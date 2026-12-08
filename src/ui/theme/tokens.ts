@@ -15,14 +15,6 @@ export const light: Palette = {
   barBg: 'rgba(249,249,249,0.92)', overlay: 'rgba(0,0,0,0.35)',
 };
 
-export const dark: Palette = {
-  bg: '#000000', surface: '#1C1C1E', fill: '#2C2C2E', label: '#FFFFFF', secondary: '#AEAEB2', separator: '#38383A',
-  placeholder: '#7C7C80',
-  accent: '#4DA3FF', onAccent: '#000000', gain: '#3DD16A', loss: '#FF6B60', onLoss: '#000000', warn: '#FFB340',
-  tfsa: '#45D6C4', fhsa: '#C49BFF', rrsp: '#FF9F5A', nonreg: '#A7B4C0',
-  barBg: 'rgba(22,22,24,0.94)', overlay: 'rgba(0,0,0,0.55)',
-};
-
 /** Increase Contrast (prefers-contrast: more): every text token reaches 7:1, separators and fills are stronger, bars opaque. */
 export const lightHC: Palette = {
   bg: '#F2F2F7', surface: '#FFFFFF', fill: '#DCDCE1', label: '#000000', secondary: '#3A3A3E', separator: '#8E8E93',
@@ -32,22 +24,12 @@ export const lightHC: Palette = {
   barBg: '#F9F9F9', overlay: 'rgba(0,0,0,0.45)',
 };
 
-export const darkHC: Palette = {
-  bg: '#000000', surface: '#1C1C1E', fill: '#3A3A3C', label: '#FFFFFF', secondary: '#D1D1D6', separator: '#636366',
-  placeholder: '#AEAEB2',
-  accent: '#8CC4FF', onAccent: '#000000', gain: '#6FE08F', loss: '#FF9A92', onLoss: '#000000', warn: '#FFCC80',
-  tfsa: '#7DE6D8', fhsa: '#D9BFFF', rrsp: '#FFBF8F', nonreg: '#CBD4DC',
-  barBg: '#161618', overlay: 'rgba(0,0,0,0.65)',
-};
-
 export const TEXT_TOKENS = ['label', 'secondary', 'accent', 'gain', 'loss', 'warn', 'tfsa', 'fhsa', 'rrsp', 'nonreg'] as const;
 
 const kebab = (k: string) => k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 const vars = (p: Palette) => Object.entries(p).map(([k, v]) => `--${kebab(k)}:${v};`).join('');
 
-// Order matters: dark overrides light, and dark+more-contrast comes last.
+// Light appearance only (owner's choice): the app ignores the system dark setting.
 export const themeCss = (): string =>
-  `:root{color-scheme:light dark;${vars(light)}}` +
-  `@media (prefers-contrast: more){:root{${vars(lightHC)}}}` +
-  `@media (prefers-color-scheme: dark){:root{${vars(dark)}}}` +
-  `@media (prefers-color-scheme: dark) and (prefers-contrast: more){:root{${vars(darkHC)}}}`;
+  `:root{color-scheme:light;${vars(light)}}` +
+  `@media (prefers-contrast: more){:root{${vars(lightHC)}}}`;

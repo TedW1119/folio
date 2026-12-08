@@ -175,7 +175,7 @@ your data — it only lives on this iPhone." with an Export button.
 ## Visual design (from the apple-design skill)
 
 - System font stack (`-apple-system`), Dynamic-Type-friendly `rem` scale, body 17 px, minimum 11 px.
-- Semantic colors defined as CSS variables, with light and dark values through `prefers-color-scheme`.
+- Light appearance only (owner's choice; the system dark setting is ignored). Semantic colors defined as CSS variables, with an increased-contrast variant via `prefers-contrast: more`.
   There is no in-app theme toggle. Text contrast must be at least 4.5:1, and the chosen hex values are checked at build time
   with a small contrast test.
 - Grouped inset lists (iOS Settings style) on a grouped background. Tap targets are at least 44×44 px.
@@ -207,7 +207,7 @@ your data — it only lives on this iPhone." with an Export button.
   - non-reg totals
   - export/import round trip
 - **Component tests (React Testing Library):** add trade, oversell validation, delete and undo.
-- **Manual check:** iPhone Safari, Add to Home Screen, offline launch, light and dark mode, largest text size.
+- **Manual check:** iPhone Safari, Add to Home Screen, offline launch, stays light when the iPhone is in Dark Mode, largest text size.
 
 ## Out of scope
 
