@@ -80,6 +80,14 @@ describe('computeHoldings', () => {
     }
   });
 
+  it('treats HH:mm and HH:mm:00 as the same instant', () => {
+    const buy = makeTrade({ id: 'b', shares: 5, executedAt: '2026-01-01T10:00:00' });
+    const sell = makeTrade({ id: 'a', side: 'SELL', shares: 5, executedAt: '2026-01-01T10:00' });
+    expect(computeHoldings([sell, buy])[0].invalid).toBe(false);
+    expect(sharesHeldAt([buy], 'a1', 'VFV.TO', 'CAD', '2026-01-01T10:00')).toBe(5);
+    expect(sharesHeldAt([buy], 'a1', 'VFV.TO', 'CAD', '2026-01-01T09:59:59')).toBe(0);
+  });
+
   it('breaks remaining ties by id', () => {
     const a = makeTrade({ id: 'b', executedAt: '2026-01-01T10:00' });
     const b = makeTrade({ id: 'a', executedAt: '2026-01-01T10:00' });

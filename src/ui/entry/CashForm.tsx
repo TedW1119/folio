@@ -28,7 +28,8 @@ export function CashForm({ flow, data, onDirtyChange, onDone }: Props) {
   const [draft, setDraft] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
-  const errors = submitted ? validateCash(draft) : {};
+  const accountIds = data.accounts.map((a) => a.id);
+  const errors = submitted ? validateCash(draft, { accountIds }) : {};
   const isTransfer = draft.kind === 'TRANSFER_IN' || draft.kind === 'TRANSFER_OUT';
 
   function update<K extends keyof CashDraft>(key: K, value: CashDraft[K]) {
@@ -40,7 +41,7 @@ export function CashForm({ flow, data, onDirtyChange, onDone }: Props) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    if (Object.keys(validateCash(draft)).length > 0) return;
+    if (Object.keys(validateCash(draft, { accountIds })).length > 0) return;
     setSaving(true);
     const saved = draftToCashFlow(draft, flow?.id ?? newId());
     await saveCashFlow(saved);

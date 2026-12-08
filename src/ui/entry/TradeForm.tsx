@@ -35,7 +35,8 @@ export function TradeForm({ trade, data, onDirtyChange, onDone }: Props) {
   const [saving, setSaving] = useState(false);
   const knownTickers = useMemo(() => [...new Set(data.trades.map((t) => t.ticker))].sort(), [data.trades]);
 
-  const errors = submitted ? validateTrade(draft, { trades: data.trades, editingId: trade?.id }) : {};
+  const accountIds = data.accounts.map((a) => a.id);
+  const errors = submitted ? validateTrade(draft, { trades: data.trades, accountIds, editingId: trade?.id }) : {};
 
   function update<K extends keyof TradeDraft>(key: K, value: TradeDraft[K]) {
     const next = { ...draft, [key]: value };
@@ -55,7 +56,7 @@ export function TradeForm({ trade, data, onDirtyChange, onDone }: Props) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    const errs = validateTrade(draft, { trades: data.trades, editingId: trade?.id });
+    const errs = validateTrade(draft, { trades: data.trades, accountIds, editingId: trade?.id });
     if (Object.keys(errs).length > 0) return;
     setSaving(true);
     const saved = draftToTrade(draft, trade?.id ?? newId());

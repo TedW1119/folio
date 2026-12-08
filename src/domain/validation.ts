@@ -24,8 +24,13 @@ export interface CashDraft {
 
 export type Errors<T> = Partial<Record<keyof T, string>>;
 
+/**
+ * Parses a user-typed amount. A lone comma followed by 1–2 trailing digits (and no '.') is a decimal
+ * comma ("1,5" → 1.5, "12,50" → 12.5); any other comma is a thousands separator ("1,500" → 1500).
+ */
 export function parseAmount(s: string): number | null {
-  const t = s.trim().replace(/[,$\s]/g, '');
+  let t = s.replace(/[$\s]/g, '');
+  t = !t.includes('.') && /^[^,]*,\d{1,2}$/.test(t) ? t.replace(',', '.') : t.replace(/,/g, '');
   if (t === '') return null;
   const n = Number(t);
   return Number.isFinite(n) ? n : null;
@@ -33,14 +38,24 @@ export function parseAmount(s: string): number | null {
 
 export const normalizeTicker = (s: string): string => s.trim().toUpperCase();
 const TICKER_RE = /^[A-Z0-9][A-Z0-9.-]{0,14}$/;
-const DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** Local datetime as emitted by <input type="datetime-local">: "YYYY-MM-DDTHH:mm", optionally with ":ss". */
+export const DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
+/** Local date: "YYYY-MM-DD". */
+export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export interface ValidationContext {
+  accountIds: readonly string[];
+}
+
+const knownAccount = (id: string, ctx: ValidationContext): boolean => id !== '' && ctx.accountIds.includes(id);
 
 const parseFee = (s: string): number | null => (s.trim() === '' ? 0 : parseAmount(s));
 
-export function validateTrade(d: TradeDraft, ctx: { trades: Trade[]; editingId?: string }): Errors<TradeDraft> {
+export function validateTrade(
+  d: TradeDraft, ctx: ValidationContext & { trades: Trade[]; editingId?: string },
+): Errors<TradeDraft> {
   const e: Errors<TradeDraft> = {};
-  if (!d.accountId) e.accountId = 'Choose an account.';
+  if (!knownAccount(d.accountId, ctx)) e.accountId = 'Choose an account.';
   const ticker = normalizeTicker(d.ticker);
   if (!TICKER_RE.test(ticker)) e.ticker = 'Enter a ticker like VFV.TO or AAPL.';
   const shares = parseAmount(d.shares);
@@ -81,9 +96,9 @@ export function tradeToDraft(t: Trade): TradeDraft {
   };
 }
 
-export function validateCash(d: CashDraft): Errors<CashDraft> {
+export function validateCash(d: CashDraft, ctx: ValidationContext): Errors<CashDraft> {
   const e: Errors<CashDraft> = {};
-  if (!d.accountId) e.accountId = 'Choose an account.';
+  if (!knownAccount(d.accountId, ctx)) e.accountId = 'Choose an account.';
   const amount = parseAmount(d.amount);
   if (amount === null || amount <= 0) e.amount = 'Enter an amount greater than 0.';
   if (!DATE_RE.test(d.date)) e.date = 'Choose a date.';

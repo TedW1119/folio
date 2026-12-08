@@ -20,9 +20,12 @@ export const holdingKey = (accountId: string, ticker: string, currency: Currency
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+/** "YYYY-MM-DDTHH:mm" and "YYYY-MM-DDTHH:mm:ss" normalized to comparable "…:ss" form. */
+export const timeKey = (executedAt: string): string => (executedAt.length === 16 ? `${executedAt}:00` : executedAt);
+
 /** Chronological replay order: executedAt, then BUY before SELL at the same time, then id. */
 export function compareTrades(a: Trade, b: Trade): number {
-  return cmp(a.executedAt, b.executedAt) || (a.side === b.side ? 0 : a.side === 'BUY' ? -1 : 1) || cmp(a.id, b.id);
+  return cmp(timeKey(a.executedAt), timeKey(b.executedAt)) || (a.side === b.side ? 0 : a.side === 'BUY' ? -1 : 1) || cmp(a.id, b.id);
 }
 
 export function computeHoldings(trades: Trade[]): Holding[] {
@@ -63,8 +66,9 @@ export function sharesHeldAt(
   trades: Trade[], accountId: string, ticker: string, currency: Currency, at: string, excludeId?: string,
 ): number {
   const key = holdingKey(accountId, ticker, currency);
+  const atKey = timeKey(at);
   const relevant = trades.filter(
-    (t) => t.id !== excludeId && t.executedAt <= at && holdingKey(t.accountId, t.ticker, t.currency) === key,
+    (t) => t.id !== excludeId && timeKey(t.executedAt) <= atKey && holdingKey(t.accountId, t.ticker, t.currency) === key,
   );
   return computeHoldings(relevant)[0]?.shares ?? 0;
 }
