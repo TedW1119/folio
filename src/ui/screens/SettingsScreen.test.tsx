@@ -31,6 +31,33 @@ describe('SettingsScreen', () => {
     await waitFor(async () => expect((await getSettings()).usdCadRate).toBe(1.5));
   });
 
+  it('saves the exchange rate once on Enter followed by blur', async () => {
+    const user = await renderApp();
+    await goToTab(user, 'Settings');
+    const put = vi.spyOn(db.meta, 'put');
+    const input = screen.getByLabelText('USD → CAD');
+    await user.clear(input);
+    await user.type(input, '1.45{Enter}');
+    await user.tab();
+    await waitFor(async () => expect((await getSettings()).usdCadRate).toBe(1.45));
+    expect(put.mock.calls.filter(([row]) => row.key === 'settings')).toHaveLength(1);
+    expect(screen.getAllByText('Exchange rate updated')).toHaveLength(1);
+    put.mockRestore();
+  });
+
+  it('guards the account sheet against a double submit', async () => {
+    const user = await renderApp();
+    await goToTab(user, 'Settings');
+    await user.click(screen.getByRole('button', { name: 'Add Account' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New Account' });
+    await user.type(within(dialog).getByLabelText('Name'), 'Questrade TFSA');
+    const form = within(dialog).getByRole('button', { name: 'Add Account' }).closest('form')!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await db.accounts.count()).toBe(1);
+  });
+
   it('sets a TFSA baseline', async () => {
     const user = await renderApp();
     await goToTab(user, 'Settings');

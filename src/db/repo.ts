@@ -15,8 +15,11 @@ export async function getSettings(): Promise<Settings> {
 }
 
 export async function updateSettings(patch: Partial<Settings>): Promise<void> {
-  const current = await getSettings();
-  await db.meta.put({ key: 'settings', value: { ...current, ...patch } });
+  // One transaction, so two concurrent updates can't read the same snapshot and drop each other's change.
+  await db.transaction('rw', db.meta, async () => {
+    const current = await getSettings();
+    await db.meta.put({ key: 'settings', value: { ...current, ...patch } });
+  });
 }
 
 export async function addAccount(name: string, type: AccountType): Promise<Account> {

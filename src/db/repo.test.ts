@@ -22,6 +22,13 @@ describe('repo', () => {
     expect(s2.tfsaAnnualLimits[2009]).toBe(5000);
   });
 
+  it('does not lose either of two concurrent settings updates', async () => {
+    await Promise.all([updateSettings({ usdCadRate: 1.5 }), updateSettings({ lastAccountId: 'a1' })]);
+    const s = await getSettings();
+    expect(s.usdCadRate).toBe(1.5);
+    expect(s.lastAccountId).toBe('a1');
+  });
+
   it('blocks deleting an account that has activity', async () => {
     const a = await addAccount('  Questrade TFSA ', 'TFSA');
     expect(a.name).toBe('Questrade TFSA');

@@ -33,7 +33,13 @@ export function SettingsScreen({ data }: ScreenProps) {
   const [importError, setImportError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => setRateText(String(data.settings.usdCadRate)), [data.settings.usdCadRate]);
+
+  // Enter saves and then blur fires too; remember what was last submitted so it saves once.
+  const lastSubmittedRate = useRef<number | null>(null);
+  useEffect(() => {
+    setRateText(String(data.settings.usdCadRate));
+    lastSubmittedRate.current = null;
+  }, [data.settings.usdCadRate]);
 
   async function saveRate() {
     const r = parseAmount(rateText);
@@ -42,9 +48,10 @@ export function SettingsScreen({ data }: ScreenProps) {
       return;
     }
     setRateError('');
-    if (r !== data.settings.usdCadRate) {
-      if (await run(() => updateSettings({ usdCadRate: r }))) toast('Exchange rate updated');
-    }
+    if (r === data.settings.usdCadRate || r === lastSubmittedRate.current) return;
+    lastSubmittedRate.current = r;
+    if (await run(() => updateSettings({ usdCadRate: r }))) toast('Exchange rate updated');
+    else lastSubmittedRate.current = null;
   }
 
   async function onImportFile(file: File) {
