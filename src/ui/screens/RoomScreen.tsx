@@ -1,6 +1,140 @@
+import { useMemo, type ReactNode } from 'react';
+import { formatDate, formatShortDate, todayIso, yearOf } from '../../domain/dates';
+import { formatMoney } from '../../domain/format';
+import { FHSA_LIFETIME } from '../../domain/room/fhsa';
+import { RRSP_BUFFER } from '../../domain/room/rrsp';
+import { roomSummary } from '../../domain/room/summary';
+import { ACCOUNT_TYPE_LABEL, type AccountType, type RegisteredType } from '../../domain/types';
+import type { TabId } from '../components/TabBar';
 import { NavBar } from '../components/NavBar';
+import { ProgressBar } from '../components/ProgressBar';
+import { tint } from '../tint';
 import type { ScreenProps } from './types';
 
-export function RoomScreen(_props: ScreenProps) {
-  return <div className="screen"><NavBar title="Room" /></div>;
+function RoomCard({ type, children }: { type: AccountType; children: ReactNode }) {
+  return (
+    <section className="room-card" style={tint(type)} aria-labelledby={`room-${type}`}>
+      <h2 className="room-type" id={`room-${type}`}>{ACCOUNT_TYPE_LABEL[type]}</h2>
+      {children}
+    </section>
+  );
+}
+
+function SetupPrompt({ type, goTo }: { type: RegisteredType; goTo: (tab: TabId) => void }) {
+  const source = type === 'RRSP' ? 'your latest Notice of Assessment' : 'CRA My Account';
+  return (
+    <>
+      <p className="room-caption">Set your {type} room from {source} to start tracking.</p>
+      <button type="button" className="btn btn-plain" onClick={() => goTo('settings')}>Set Up {type} Room</button>
+    </>
+  );
+}
+
+function Remaining({ amount }: { amount: number }) {
+  if (amount >= 0) {
+    return (
+      <>
+        <div className="room-amount num">{formatMoney(amount)}</div>
+        <div className="room-caption">left to contribute</div>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="room-amount num loss">{formatMoney(0)}</div>
+      <p className="room-warning" role="alert"><span aria-hidden="true">⚠︎ </span>Over-contributed by {formatMoney(-amount)}</p>
+    </>
+  );
+}
+
+export function RoomScreen({ data, goTo }: ScreenProps) {
+  const today = todayIso();
+  const thisYear = yearOf(today);
+  const summary = useMemo(
+    () => roomSummary(data.accounts, data.cashFlows, data.baselines, data.settings.tfsaAnnualLimits, today),
+    [data.accounts, data.cashFlows, data.baselines, data.settings.tfsaAnnualLimits, today],
+  );
+  const baseline = (type: RegisteredType) => data.baselines.find((b) => b.type === type);
+  const sinceLabel = (asOf: string) => (yearOf(asOf) === thisYear ? ` after ${formatShortDate(asOf)}` : '');
+
+  const tfsa = summary.TFSA, tfsaBase = baseline('TFSA');
+  const fhsa = summary.FHSA, fhsaBase = baseline('FHSA');
+  const rrsp = summary.RRSP, rrspBase = baseline('RRSP');
+  const nonreg = summary.NONREG;
+
+  return (
+    <div className="screen">
+      <NavBar title="Room" />
+      <p className="footnote">As of {formatDate(today)}. Only deposits and withdrawals count, not trades.</p>
+
+      <RoomCard type="TFSA">
+        {!tfsa || !tfsaBase ? <SetupPrompt type="TFSA" goTo={goTo} /> : (
+          <>
+            <Remaining amount={tfsa.remaining} />
+            <ProgressBar label="TFSA contributed this year" value={tfsa.depositsThisYear} max={tfsa.depositsThisYear + Math.max(tfsa.remaining, 0)} />
+            <dl className="room-details">
+              <dt>Deposited in {thisYear}{sinceLabel(tfsaBase.asOf)}</dt><dd className="num">{formatMoney(tfsa.depositsThisYear)}</dd>
+              <dt>Withdrawn in {thisYear}, returns Jan 1, {thisYear + 1}</dt><dd className="num">{formatMoney(tfsa.withdrawalsReturningNextYear)}</dd>
+              <dt>Starting room ({formatDate(tfsaBase.asOf)})</dt><dd className="num">{formatMoney(tfsaBase.roomCad)}</dd>
+            </dl>
+            {tfsa.missingLimitYears.length > 0 && (
+              <p className="room-warning warn">Enter the TFSA limit for {tfsa.missingLimitYears.join(', ')} in Settings.</p>
+            )}
+          </>
+        )}
+      </RoomCard>
+
+      <RoomCard type="FHSA">
+        {!fhsa || !fhsaBase ? <SetupPrompt type="FHSA" goTo={goTo} /> : (
+          <>
+            <Remaining amount={fhsa.remaining} />
+            <ProgressBar label="FHSA lifetime contributed" value={fhsa.lifetimeContributed} max={FHSA_LIFETIME} />
+            <dl className="room-details">
+              <dt>Deposited in {thisYear}{sinceLabel(fhsaBase.asOf)}</dt><dd className="num">{formatMoney(fhsa.depositsThisYear)}</dd>
+              <dt>Lifetime contributed</dt><dd className="num">{formatMoney(fhsa.lifetimeContributed)} of {formatMoney(FHSA_LIFETIME)}</dd>
+              <dt>Starting room ({formatDate(fhsaBase.asOf)})</dt><dd className="num">{formatMoney(fhsaBase.roomCad)}</dd>
+            </dl>
+            <p className="footnote">Withdrawals don’t restore FHSA room.</p>
+          </>
+        )}
+      </RoomCard>
+
+      <RoomCard type="RRSP">
+        {!rrsp || !rrspBase ? <SetupPrompt type="RRSP" goTo={goTo} /> : (
+          <>
+            {rrsp.status === 'OK' && <Remaining amount={rrsp.remaining} />}
+            {rrsp.status === 'USING_BUFFER' && (
+              <>
+                <div className="room-amount num">{formatMoney(0)}</div>
+                <p className="room-warning warn">Using {formatMoney(-rrsp.remaining)} of the {formatMoney(RRSP_BUFFER)} over-contribution buffer</p>
+              </>
+            )}
+            {rrsp.status === 'OVER' && (
+              <>
+                <div className="room-amount num loss">{formatMoney(0)}</div>
+                <p className="room-warning" role="alert">
+                  <span aria-hidden="true">⚠︎ </span>Over-contributed by {formatMoney(rrsp.overBy)} beyond the {formatMoney(RRSP_BUFFER)} buffer
+                </p>
+              </>
+            )}
+            <ProgressBar label="RRSP room used" value={rrsp.depositsSinceAsOf} max={rrspBase.roomCad} />
+            <dl className="room-details">
+              <dt>Deposited since {formatDate(rrspBase.asOf)}</dt><dd className="num">{formatMoney(rrsp.depositsSinceAsOf)}</dd>
+              <dt>Deduction limit from NOA</dt><dd className="num">{formatMoney(rrspBase.roomCad)}</dd>
+            </dl>
+            <p className="footnote">Update this each year from your Notice of Assessment.</p>
+          </>
+        )}
+      </RoomCard>
+
+      <RoomCard type="NONREG">
+        <div className="room-amount num">{formatMoney(nonreg.net)}</div>
+        <div className="room-caption">net deposited, no limit</div>
+        <dl className="room-details">
+          <dt>Deposited</dt><dd className="num">{formatMoney(nonreg.deposited)}</dd>
+          <dt>Withdrawn</dt><dd className="num">{formatMoney(nonreg.withdrawn)}</dd>
+        </dl>
+      </RoomCard>
+    </div>
+  );
 }
