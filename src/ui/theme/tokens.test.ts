@@ -29,6 +29,15 @@ describe('tokens', () => {
     });
   }
 
+  it('is paper and ink: white backgrounds, black accent, no account-type tints', () => {
+    for (const palette of [light, lightHC]) {
+      expect(palette.bg).toBe('#FFFFFF');
+      expect(palette.surface).toBe('#FFFFFF');
+      expect(palette.accent).toBe(palette.label);
+      expect(Object.keys(palette)).not.toContain('tfsa');
+    }
+  });
+
   it('emits light-only CSS variables plus increased contrast', () => {
     const css = themeCss();
     expect(css).toContain('color-scheme:light;');
