@@ -1,4 +1,4 @@
-// Generates solid PNG app icons (blue background, three rising white bars) with no dependencies.
+// Generates solid PNG app icons (black background, three rising white bars) with no dependencies.
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -42,7 +42,7 @@ function png(size, colorAt) {
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }
-const BG = [0, 102, 204];
+const BG = [0, 0, 0];
 const FG = [255, 255, 255];
 const bars = [
   { x0: 0.22, x1: 0.36, top: 0.58 },
