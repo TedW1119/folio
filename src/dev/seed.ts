@@ -7,8 +7,8 @@ import type { CashFlow, Trade } from '../domain/types';
 export const DEMO_SEED_MARKER = 'folio-demo-seed';
 
 export async function seedDemo(): Promise<void> {
-  await db.delete();
-  await db.open();
+  // Clear tables rather than db.delete(), which can stall in headless Chrome.
+  await db.transaction('rw', db.tables, () => Promise.all(db.tables.map((t) => t.clear())));
   const year = new Date().getFullYear();
   const d = (m: number, day: number) => `${year}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 

@@ -19,8 +19,12 @@ void requestPersistence();
 async function start() {
   // DEV ONLY: ?demo resets the database to sample data for screenshots. Compiled out of production builds.
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('demo')) {
-    const { seedDemo } = await import('./dev/seed');
-    await seedDemo();
+    try {
+      const { seedDemo } = await import('./dev/seed');
+      await seedDemo();
+    } catch (e) {
+      console.error('demo seed failed', e);
+    }
   }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
