@@ -112,7 +112,7 @@ export function ActivityScreen({ data, openEntry }: ScreenProps) {
                           <span className="row-main">
                             <span className="row-title">{i.trade.side === 'BUY' ? 'Buy' : 'Sell'} {i.trade.ticker}</span>
                             <span className="row-sub num">
-                              {formatShares(i.trade.shares)} @ {formatMoney(i.trade.price, i.trade.currency)} · {names.get(i.trade.accountId)}
+                              {formatShares(i.trade.shares)} @ {formatMoney(i.trade.price, i.trade.currency)}, {names.get(i.trade.accountId)}
                             </span>
                           </span>
                           <span className="row-trailing">

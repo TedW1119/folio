@@ -5,15 +5,15 @@ import { FHSA_LIFETIME } from '../../domain/room/fhsa';
 import { RRSP_BUFFER } from '../../domain/room/rrsp';
 import { roomSummary } from '../../domain/room/summary';
 import { ACCOUNT_TYPE_LABEL, type AccountType, type RegisteredType } from '../../domain/types';
+import { Money } from '../components/Money';
 import { NavBar } from '../components/NavBar';
 import { ProgressBar } from '../components/ProgressBar';
 import { BaselineSheet } from '../settings/BaselineSheet';
-import { tint } from '../tint';
 import type { ScreenProps } from './types';
 
 function RoomCard({ type, children }: { type: AccountType; children: ReactNode }) {
   return (
-    <section className="room-card" style={tint(type)} aria-labelledby={`room-${type}`}>
+    <section className="room-section" aria-labelledby={`room-${type}`}>
       <h2 className="room-type" id={`room-${type}`}>{ACCOUNT_TYPE_LABEL[type]}</h2>
       {children}
     </section>
@@ -34,14 +34,14 @@ function Remaining({ amount }: { amount: number }) {
   if (amount >= 0) {
     return (
       <>
-        <div className="room-amount num">{formatMoney(amount)}</div>
+        <Money amount={amount} className="room-amount" />
         <div className="room-caption">left to contribute</div>
       </>
     );
   }
   return (
     <>
-      <div className="room-amount num loss">{formatMoney(0)}</div>
+      <Money amount={0} className="room-amount loss" />
       <p className="room-warning" role="alert"><span aria-hidden="true">⚠︎ </span>Over-contributed by {formatMoney(-amount)}</p>
     </>
   );
@@ -73,7 +73,8 @@ export function RoomScreen({ data, today }: ScreenProps) {
         {!tfsa || !tfsaBase ? <SetupPrompt type="TFSA" onSetUp={setSetupType} /> : (
           <>
             <Remaining amount={tfsa.remaining} />
-            <ProgressBar label="TFSA contributed this year" value={tfsa.depositsThisYear} max={tfsa.depositsThisYear + Math.max(tfsa.remaining, 0)} />
+            <ProgressBar label="TFSA contributed this year" value={tfsa.depositsThisYear} max={tfsa.depositsThisYear + Math.max(tfsa.remaining, 0)}
+              tone={tfsa.remaining < 0 ? 'loss' : undefined} />
             <dl className="room-details">
               <dt>Deposited in {thisYear}{sinceLabel(tfsaBase.asOf)}</dt><dd className="num">{formatMoney(tfsa.depositsThisYear)}</dd>
               <dt>Withdrawn in {thisYear}, returns Jan 1, {thisYear + 1}</dt><dd className="num">{formatMoney(tfsa.withdrawalsReturningNextYear)}</dd>
@@ -90,7 +91,8 @@ export function RoomScreen({ data, today }: ScreenProps) {
         {!fhsa || !fhsaBase ? <SetupPrompt type="FHSA" onSetUp={setSetupType} /> : (
           <>
             <Remaining amount={fhsa.remaining} />
-            <ProgressBar label="FHSA lifetime contributed" value={fhsa.lifetimeContributed} max={FHSA_LIFETIME} />
+            <ProgressBar label="FHSA lifetime contributed" value={fhsa.lifetimeContributed} max={FHSA_LIFETIME}
+              tone={fhsa.remaining < 0 ? 'loss' : undefined} />
             <dl className="room-details">
               <dt>Deposited in {thisYear}{sinceLabel(fhsaBase.asOf)}</dt><dd className="num">{formatMoney(fhsa.depositsThisYear)}</dd>
               <dt>Lifetime contributed</dt><dd className="num">{formatMoney(fhsa.lifetimeContributed)} of {formatMoney(FHSA_LIFETIME)}</dd>
@@ -107,19 +109,20 @@ export function RoomScreen({ data, today }: ScreenProps) {
             {rrsp.status === 'OK' && <Remaining amount={rrsp.remaining} />}
             {rrsp.status === 'USING_BUFFER' && (
               <>
-                <div className="room-amount num">{formatMoney(0)}</div>
+                <Money amount={0} className="room-amount" />
                 <p className="room-warning warn">Using {formatMoney(-rrsp.remaining)} of the {formatMoney(RRSP_BUFFER)} over-contribution buffer</p>
               </>
             )}
             {rrsp.status === 'OVER' && (
               <>
-                <div className="room-amount num loss">{formatMoney(0)}</div>
+                <Money amount={0} className="room-amount loss" />
                 <p className="room-warning" role="alert">
                   <span aria-hidden="true">⚠︎ </span>Over-contributed by {formatMoney(rrsp.overBy)} beyond the {formatMoney(RRSP_BUFFER)} buffer
                 </p>
               </>
             )}
-            <ProgressBar label="RRSP room used" value={rrsp.depositsSinceAsOf} max={rrspBase.roomCad} />
+            <ProgressBar label="RRSP room used" value={rrsp.depositsSinceAsOf} max={rrspBase.roomCad}
+              tone={rrsp.status === 'OVER' ? 'loss' : rrsp.status === 'USING_BUFFER' ? 'warn' : undefined} />
             <dl className="room-details">
               <dt>Deposited since {formatDate(rrspBase.asOf)}</dt><dd className="num">{formatMoney(rrsp.depositsSinceAsOf)}</dd>
               <dt>Deduction limit from NOA</dt><dd className="num">{formatMoney(rrspBase.roomCad)}</dd>
@@ -130,7 +133,7 @@ export function RoomScreen({ data, today }: ScreenProps) {
       </RoomCard>}
 
       <RoomCard type="NONREG">
-        <div className="room-amount num">{formatMoney(nonreg.net)}</div>
+        <div className="room-figure num">{formatMoney(nonreg.net)}</div>
         <div className="room-caption">net deposited, no limit</div>
         <dl className="room-details">
           <dt>Deposited</dt><dd className="num">{formatMoney(nonreg.deposited)}</dd>

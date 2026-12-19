@@ -8,6 +8,7 @@ import { Delta } from '../components/Delta';
 import { useRun } from '../components/ErrorBanner';
 import { Field, InfoRow } from '../components/Form';
 import { IconChevronLeft } from '../components/Icons';
+import { Money } from '../components/Money';
 import { NavBar } from '../components/NavBar';
 import { useToast } from '../components/Toast';
 import type { EntryTarget } from '../entry/types';
@@ -58,7 +59,15 @@ export function HoldingDetail({ holding: h, data, onBack, openEntry }: Props) {
           </button>
         }
       />
-      <p className="footnote">{account?.name} · {h.currency}</p>
+      <p className="footnote">{account?.name}, priced in {h.currency}</p>
+      <section className="hero" aria-label="Market value">
+        <Money amount={v.marketValue ?? h.totalCost} currency={h.currency} className="hero-value" />
+        <div className="hero-sub">
+          {v.unrealized === null
+            ? <span className="muted">Book cost. Enter a price to see market value.</span>
+            : <><Delta amount={v.unrealized} pct={v.unrealizedPct} currency={h.currency} /> <span className="muted">unrealized</span></>}
+        </div>
+      </section>
       {h.invalid && (
         <p className="banner banner-error" role="alert">
           A sell is larger than the shares held at that time. Check this holding’s trades.
@@ -67,11 +76,9 @@ export function HoldingDetail({ holding: h, data, onBack, openEntry }: Props) {
       <h2 className="section-header">Position</h2>
       <div className="group">
         <InfoRow label="Shares" value={formatShares(h.shares)} />
-        <InfoRow label="Average Cost" value={formatMoney(h.avgCost, h.currency)} />
-        <InfoRow label="Book Cost" value={formatMoney(h.totalCost, h.currency)} />
-        <InfoRow label="Market Value" value={v.marketValue === null ? 'No price' : formatMoney(v.marketValue, h.currency)} />
-        <InfoRow label="Unrealized Gain" value={v.unrealized === null ? '—' : <Delta amount={v.unrealized} pct={v.unrealizedPct} currency={h.currency} />} />
-        <InfoRow label="Realized Gain" value={<Delta amount={h.realized} pct={null} currency={h.currency} />} />
+        <InfoRow label="Average cost" value={formatMoney(h.avgCost, h.currency)} />
+        <InfoRow label="Book cost" value={formatMoney(h.totalCost, h.currency)} />
+        <InfoRow label="Realized gain" value={<Delta amount={h.realized} pct={null} currency={h.currency} />} />
       </div>
 
       <h2 className="section-header">Current price</h2>

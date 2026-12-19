@@ -15,7 +15,6 @@ import { useToast } from '../components/Toast';
 import { AccountSheet } from '../settings/AccountSheet';
 import { BaselineSheet } from '../settings/BaselineSheet';
 import { LimitsSheet } from '../settings/LimitsSheet';
-import { tint } from '../tint';
 import type { ScreenProps } from './types';
 
 type OpenSheet =
@@ -94,7 +93,7 @@ export function SettingsScreen({ data, today }: ScreenProps) {
         {data.accounts.map((a) => (
           <button key={a.id} type="button" className="row row-button" onClick={() => setSheet({ kind: 'account', account: a })}>
             <span className="row-main"><span className="row-title">{a.name}</span></span>
-            <span className="chip" style={tint(a.type)}>{ACCOUNT_TYPE_LABEL[a.type]}</span>
+            <span className="row-value">{ACCOUNT_TYPE_LABEL[a.type]}</span>
             <IconChevronRight />
           </button>
         ))}

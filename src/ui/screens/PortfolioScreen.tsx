@@ -6,6 +6,7 @@ import { useExportBackup } from '../backupActions';
 import { Delta, PctDelta } from '../components/Delta';
 import { Empty } from '../components/Empty';
 import { IconChevronRight } from '../components/Icons';
+import { Money } from '../components/Money';
 import { NavBar } from '../components/NavBar';
 import { HoldingDetail } from './HoldingDetail';
 import type { ScreenProps } from './types';
@@ -81,7 +82,7 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
             </div>
           )}
           <section className="hero" aria-label="Portfolio total">
-            <div className="hero-value num">{formatMoney(totals.valueCad)}</div>
+            <Money amount={totals.valueCad} className="hero-value" />
             <div className="hero-sub">
               <Delta amount={totals.unrealizedCad} pct={totals.unrealizedPct} /> <span className="muted">unrealized</span>
             </div>
@@ -99,8 +100,8 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
               {open.map(({ h, v }) => (
                 <button key={h.key} type="button" className="row row-button" onClick={() => openHolding(h.key)}>
                   <span className="row-main">
-                    <span className="row-title">{h.ticker}{h.currency === 'USD' && <span className="chip">USD</span>}</span>
-                    <span className="row-sub num">{formatShares(h.shares)} shares{accountId === 'ALL' && ` · ${names.get(h.accountId)}`}</span>
+                    <span className="row-title">{h.ticker}</span>
+                    <span className="row-sub num">{formatShares(h.shares)} shares{accountId === 'ALL' && `, ${names.get(h.accountId)}`}</span>
                     {h.invalid && <span className="row-sub loss">Check trades: a sell exceeds shares held</span>}
                   </span>
                   <span className="row-trailing">
@@ -130,7 +131,7 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
                   <button key={h.key} type="button" className="row row-button" onClick={() => openHolding(h.key)}>
                     <span className="row-main">
                       <span className="row-title">{h.ticker}</span>
-                      <span className="row-sub">Sold · {names.get(h.accountId)}</span>
+                      <span className="row-sub">Sold, {names.get(h.accountId)}</span>
                     </span>
                     <span className="row-trailing"><Delta amount={h.realized} pct={null} currency={h.currency} /></span>
                     <IconChevronRight />

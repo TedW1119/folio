@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Delta } from './Delta';
+import { Money, splitMoney } from './Money';
+import { ProgressBar } from './ProgressBar';
 import { SegmentedControl } from './SegmentedControl';
 import { Sheet } from './Sheet';
 import { SwipeRow } from './SwipeRow';
@@ -44,6 +46,24 @@ describe('components', () => {
   it('Delta shows sign and glyph, not just color', () => {
     render(<Delta amount={-12} pct={-0.1} />);
     expect(screen.getByText('−$12.00 (−10.00%)')).toHaveClass('loss');
+  });
+
+  it('Money splits cents for display but reads as one amount', () => {
+    expect(splitMoney('US$48,210.55')).toEqual({ whole: 'US$48,210', cents: '.55' });
+    expect(splitMoney('-$3.10')).toEqual({ whole: '-$3', cents: '.10' });
+    const { container } = render(<Money amount={-48210.55} currency="USD" />);
+    // The full amount is the only thing assistive tech sees; the split figure is aria-hidden.
+    expect(screen.getByText('-US$48,210.55')).toHaveClass('visually-hidden');
+    const visual = container.querySelector('[aria-hidden="true"]');
+    expect(visual).toHaveTextContent('−US$48,210.55');
+    expect(visual?.querySelector('.money-cents')).toHaveTextContent('.55');
+  });
+
+  it('ProgressBar marks over-contribution', () => {
+    render(<ProgressBar label="TFSA" value={12000} max={10000} tone="loss" />);
+    const bar = screen.getByRole('progressbar', { name: 'TFSA' });
+    expect(bar).toHaveAttribute('aria-valuenow', '10000');
+    expect(bar).toHaveClass('progress-loss');
   });
 
   it('Toast offers Undo', async () => {
