@@ -14,7 +14,11 @@ import type { ScreenProps } from './types';
 export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
   const onExport = useExportBackup();
   const [accountId, setAccountId] = useState('ALL');
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // DEV ONLY: `?holding=VFV.TO` opens that holding's detail, for screenshots.
+  const [selectedKey, setSelectedKey] = useState<string | null>(() => {
+    const ticker = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('holding') : null;
+    return ticker ? (computeHoldings(data.trades).find((h) => h.ticker === ticker)?.key ?? null) : null;
+  });
   const rate = data.settings.usdCadRate;
   const names = useMemo(() => new Map(data.accounts.map((a) => [a.id, a.name])), [data.accounts]);
 

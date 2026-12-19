@@ -16,8 +16,16 @@ window.addEventListener('unhandledrejection', (e) => reportError(e.reason));
 
 void requestPersistence();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+async function start() {
+  // DEV ONLY: ?demo resets the database to sample data for screenshots. Compiled out of production builds.
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('demo')) {
+    const { seedDemo } = await import('./dev/seed');
+    await seedDemo();
+  }
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
+void start();

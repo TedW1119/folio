@@ -27,11 +27,22 @@ export default function App() {
 
 const TABS: TabId[] = ['portfolio', 'activity', 'room', 'settings'];
 
+/** DEV ONLY: `?tab=room` opens a tab directly, for screenshots. Always 'portfolio' in production. */
+function initialTab(): TabId {
+  if (!import.meta.env.DEV) return 'portfolio';
+  const t = new URLSearchParams(window.location.search).get('tab') as TabId | null;
+  return t && TABS.includes(t) ? t : 'portfolio';
+}
+
 function Shell() {
-  const [tab, setTab] = useState<TabId>('portfolio');
+  const [tab, setTab] = useState<TabId>(initialTab);
   const [entry, setEntry] = useState<EntryTarget | null>(null);
   const data = useAppData();
   const tabRef = useRef(tab);
+  // DEV ONLY: `?sheet=new` opens the entry sheet, for screenshots.
+  useEffect(() => {
+    if (import.meta.env.DEV && data.loaded && new URLSearchParams(window.location.search).get('sheet') === 'new') setEntry({ kind: 'new' });
+  }, [data.loaded]);
   const scrollByTab = useRef<Partial<Record<TabId, number>>>({});
   const [today, setToday] = useState(todayIso);
 
