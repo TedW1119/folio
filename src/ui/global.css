@@ -50,7 +50,7 @@ h1, h2, p { margin: 0; }
 .section-header { font-size: 0.9375rem; font-weight: 600; margin: 32px 0 4px; }
 .section-footer { font-size: 0.8125rem; color: var(--secondary); margin: 10px 0 0; max-width: 34em; }
 .footnote { font-size: 0.8125rem; color: var(--secondary); }
-.group { margin: 0 calc(-1 * var(--gutter)); border-bottom: var(--rule); }
+.group { margin: 0 calc(-1 * var(--gutter)); }
 .group > * + * { position: relative; }
 .group > * + *::before {
   content: ""; position: absolute; top: 0; left: var(--gutter); right: var(--gutter); border-top: var(--rule); z-index: 1;
@@ -73,18 +73,19 @@ h1, h2, p { margin: 0; }
 /* The one display moment: money figures set in the serif. */
 .money { font-family: var(--serif); font-weight: 400; font-variant-numeric: lining-nums; letter-spacing: -0.005em; line-height: 1; }
 .money-cents { font-size: 0.5em; vertical-align: 0.72em; margin-left: 0.04em; letter-spacing: 0; }
-.hero { padding: 8px 0 4px; }
+.hero { padding: 14px 0 4px; }
 .hero-value { display: block; font-size: min(3.5rem, 15vw); overflow-wrap: anywhere; }
 .hero-sub { font-size: 1.0625rem; margin-top: 10px; }
 .hero .footnote { margin-top: 6px; }
 
 /* Filters */
-.filters { display: flex; gap: 8px; margin: 6px 0 14px; flex-wrap: wrap; }
+.filters { display: flex; gap: 24px; margin: 2px 0 10px; }
+/* Filter selects are plain ink text with a chevron; they shrink (and truncate) to share one line. */
 .pill {
-  appearance: none; -webkit-appearance: none; border: 1px solid var(--separator); background: var(--surface) no-repeat right 12px center / 10px 6px;
+  appearance: none; -webkit-appearance: none; border: 0; background: transparent no-repeat right 0 center / 10px 6px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  color: var(--label); border-radius: 999px; padding: 0 32px 0 14px; min-height: 40px;
-  font-size: max(16px, 0.9375rem); font-weight: 500; cursor: pointer;
+  color: var(--label); padding: 0 18px 0 0; min-height: 44px; min-width: 0; flex: 0 1 auto;
+  field-sizing: content; text-overflow: ellipsis; font-size: max(16px, 0.9375rem); font-weight: 600; cursor: pointer;
 }
 
 /* Buttons: one black pill for the primary action; everything else is plain text. */
@@ -96,17 +97,18 @@ h1, h2, p { margin: 0; }
 .btn-primary:active { opacity: 0.8; }
 .btn:disabled { opacity: 0.4; }
 .btn-plain, .btn-destructive { width: auto; min-height: 44px; padding: 0; border-radius: 0; }
-.btn-plain { color: var(--accent); }
+.btn-plain { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .btn-destructive { color: var(--loss); }
 .stack { display: flex; flex-direction: column; gap: 8px; margin-top: 28px; }
 
 /* Segmented control */
-.segmented { display: flex; border: 1px solid var(--label); border-radius: 10px; padding: 2px; gap: 2px; }
+.segmented { display: flex; border: 1px solid var(--separator); border-radius: 10px; padding: 3px; gap: 3px; }
 .segmented button {
   flex: 1; min-height: 38px; border: 0; border-radius: 7px; background: transparent;
   font-size: 0.9375rem; font-weight: 500; cursor: pointer;
 }
-.segmented button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.segmented button { color: var(--secondary); }
+.segmented button[aria-checked="true"] { box-shadow: inset 0 0 0 1.5px var(--label); color: var(--label); font-weight: 600; }
 
 /* Form fields */
 .field { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 52px; padding: 6px var(--gutter); background: var(--surface); }
@@ -201,11 +203,11 @@ h1, h2, p { margin: 0; }
 .error-banner .btn { flex-shrink: 0; }
 
 /* Room: stacked sections divided by a full-width rule. */
-.room-section { margin: 0 calc(-1 * var(--gutter)); padding: 28px var(--gutter); }
+.room-section { margin: 0 calc(-1 * var(--gutter)); padding: 24px var(--gutter); }
 .room-section + .room-section { border-top: var(--rule); }
 .room-type { font-size: 0.9375rem; font-weight: 600; }
 .room-amount { display: block; font-size: min(2.75rem, 12vw); margin-top: 12px; overflow-wrap: anywhere; }
-.room-figure { font-size: 1.375rem; font-weight: 600; margin-top: 10px; overflow-wrap: anywhere; }
+.room-figure { font-size: 1.375rem; font-weight: 400; margin-top: 10px; overflow-wrap: anywhere; }
 .room-caption { font-size: 0.9375rem; color: var(--secondary); margin-top: 6px; }
 .room-section .btn-plain { margin-top: 4px; }
 .room-details { margin: 16px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; font-size: 0.9375rem; }
