@@ -13,9 +13,10 @@ describe('tokens', () => {
   const palettes = [['light', light, 4.5], ['lightHC', lightHC, 7]] as const;
   for (const [name, palette, min] of palettes) {
     for (const token of TEXT_TOKENS) {
-      it(`${name} ${token} meets ${min}:1 on surface and background`, () => {
+      it(`${name} ${token} meets ${min}:1 on surface, background and tile`, () => {
         expect(contrastRatio(palette[token], palette.surface)).toBeGreaterThanOrEqual(min);
         expect(contrastRatio(palette[token], palette.bg)).toBeGreaterThanOrEqual(min);
+        expect(contrastRatio(palette[token], palette.tile)).toBeGreaterThanOrEqual(min);
       });
     }
     it(`${name} onAccent meets ${min}:1 on accent`, () => {
@@ -29,10 +30,11 @@ describe('tokens', () => {
     });
   }
 
-  it('is paper and ink: white backgrounds, black accent, no account-type tints', () => {
+  it('is a white page with grey tiles, black accent, no account-type tints', () => {
     for (const palette of [light, lightHC]) {
       expect(palette.bg).toBe('#FFFFFF');
       expect(palette.surface).toBe('#FFFFFF');
+      expect(palette.tile).not.toBe(palette.bg);
       expect(palette.accent).toBe(palette.label);
       expect(Object.keys(palette)).not.toContain('tfsa');
     }

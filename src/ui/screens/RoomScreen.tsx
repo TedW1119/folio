@@ -133,7 +133,7 @@ export function RoomScreen({ data, today }: ScreenProps) {
       </RoomCard>}
 
       <RoomCard type="NONREG">
-        <div className="room-figure num">{formatMoney(nonreg.net)}</div>
+        <Money amount={nonreg.net} className="room-amount" />
         <div className="room-caption">net deposited, no limit</div>
         <dl className="room-details">
           <dt>Deposited</dt><dd className="num">{formatMoney(nonreg.deposited)}</dd>

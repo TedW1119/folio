@@ -3,9 +3,9 @@ import { needsBackup } from '../../domain/backup';
 import { formatMoney, formatShares } from '../../domain/format';
 import { EPS, computeHoldings, portfolioTotals, toCad, valueHolding } from '../../domain/holdings';
 import { useExportBackup } from '../backupActions';
+import { AccountChips } from '../components/AccountChips';
 import { Delta, PctDelta } from '../components/Delta';
 import { Empty } from '../components/Empty';
-import { IconChevronRight } from '../components/Icons';
 import { Money } from '../components/Money';
 import { NavBar } from '../components/NavBar';
 import { HoldingDetail } from './HoldingDetail';
@@ -77,15 +77,10 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
       ) : (
         <>
           {data.accounts.length > 1 && (
-            <div className="filters">
-              <label className="visually-hidden" htmlFor="p-account">Account</label>
-              <select id="p-account" className="pill" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-                <option value="ALL">All Accounts</option>
-                {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </select>
-            </div>
+            <AccountChips accounts={data.accounts} value={accountId} onChange={setAccountId} />
           )}
           <section className="hero" aria-label="Portfolio total">
+            <p className="hero-label">Total value</p>
             <Money amount={totals.valueCad} className="hero-value" />
             <div className="hero-sub">
               <Delta amount={totals.unrealizedCad} pct={totals.unrealizedPct} /> <span className="muted">unrealized</span>
@@ -121,7 +116,6 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
                       </>
                     )}
                   </span>
-                  <IconChevronRight />
                 </button>
               ))}
             </div>
@@ -138,8 +132,7 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
                       <span className="row-sub">Sold, {names.get(h.accountId)}</span>
                     </span>
                     <span className="row-trailing"><Delta amount={h.realized} pct={null} currency={h.currency} /></span>
-                    <IconChevronRight />
-                  </button>
+                    </button>
                 ))}
               </div>
             </>

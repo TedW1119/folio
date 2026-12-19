@@ -43,7 +43,7 @@ describe('components', () => {
     confirm.mockRestore();
   });
 
-  it('Delta shows sign and glyph, not just color', () => {
+  it('Delta shows a sign, not just color', () => {
     render(<Delta amount={-12} pct={-0.1} />);
     expect(screen.getByText('−$12.00 (−10.00%)')).toHaveClass('loss');
   });

@@ -83,7 +83,8 @@ export function SwipeRow({ actions, onTap, children }: { actions: SwipeAction[];
 
   return (
     <div className="swipe">
-      <div className="swipe-actions" aria-hidden="true">
+      {/* Hidden while closed so the action colors can't bleed through the tile's rounded edge. */}
+      <div className="swipe-actions" aria-hidden="true" style={offset === 0 && !dragging ? { visibility: 'hidden' } : undefined}>
         {actions.map((a) => (
           <button key={a.label} type="button" tabIndex={-1} className={`swipe-${a.tone}`} onClick={() => { settle(0); a.onAction(); }}>
             {a.label}

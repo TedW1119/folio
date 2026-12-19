@@ -3,6 +3,7 @@ import { deleteCashFlow, deleteTrade, saveCashFlow, saveTrade } from '../../db/r
 import { formatMonth, formatShortDate, monthKey } from '../../domain/dates';
 import { formatMoney, formatShares } from '../../domain/format';
 import { CASH_FLOW_LABEL, type CashFlow, type Trade } from '../../domain/types';
+import { AccountChips } from '../components/AccountChips';
 import { Empty } from '../components/Empty';
 import { IconPlus } from '../components/Icons';
 import { NavBar } from '../components/NavBar';
@@ -79,17 +80,13 @@ export function ActivityScreen({ data, openEntry }: ScreenProps) {
         <Empty title="No accounts yet" body="Add an account in Settings to start recording activity." />
       ) : (
         <>
+          <AccountChips accounts={data.accounts} value={accountId} onChange={setAccountId} />
           <div className="filters">
-            <label className="visually-hidden" htmlFor="f-account">Account</label>
-            <select id="f-account" className="pill" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-              <option value="ALL">All Accounts</option>
-              {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
             <label className="visually-hidden" htmlFor="f-kind">Show</label>
             <select id="f-kind" className="pill" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
-              <option value="ALL">All Activity</option>
+              <option value="ALL">All activity</option>
               <option value="TRADES">Trades</option>
-              <option value="CASH">Deposits &amp; Withdrawals</option>
+              <option value="CASH">Deposits &amp; withdrawals</option>
               <option value="TRANSFERS">Transfers</option>
             </select>
           </div>
