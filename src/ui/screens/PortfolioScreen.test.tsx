@@ -59,13 +59,17 @@ describe('PortfolioScreen', () => {
 });
 
 describe('realized gains', () => {
-  it('shows the gain and percentage for a closed position and each sale', async () => {
+  it('shows each sale’s gain in the holding, and no closed-positions list', async () => {
     const a = await addAccount('Questrade TFSA', 'TFSA');
-    await saveTrade(makeTrade({ id: 'b1', accountId: a.id, ticker: 'AMD', currency: 'USD', shares: 5, price: 200, executedAt: '2026-01-05T10:00' }));
+    await saveTrade(makeTrade({ id: 'b1', accountId: a.id, ticker: 'AMD', currency: 'USD', shares: 10, price: 200, executedAt: '2026-01-05T10:00' }));
     await saveTrade(makeTrade({ id: 's1', accountId: a.id, ticker: 'AMD', currency: 'USD', side: 'SELL', shares: 5, price: 250, executedAt: '2026-04-20T10:00' }));
+    await saveTrade(makeTrade({ id: 'b2', accountId: a.id, ticker: 'ROOT', currency: 'USD', shares: 1, price: 80, executedAt: '2026-01-05T10:00' }));
+    await saveTrade(makeTrade({ id: 's2', accountId: a.id, ticker: 'ROOT', currency: 'USD', side: 'SELL', shares: 1, price: 84, executedAt: '2026-02-05T10:00' }));
     await updateSettings({ lastBackupAt: new Date().toISOString() });
     const user = await renderApp();
-    expect(await screen.findByText('+US$250.00 (+25.00%)')).toBeInTheDocument();
+    expect(await screen.findByText('AMD')).toBeInTheDocument();
+    expect(screen.queryByText('Closed positions')).not.toBeInTheDocument();
+    expect(screen.queryByText('ROOT')).not.toBeInTheDocument();
     await user.click(screen.getByText('AMD'));
     expect(await screen.findByText('bought at US$200.00')).toBeInTheDocument();
     expect(screen.getAllByText('+US$250.00 (+25.00%)').length).toBeGreaterThanOrEqual(2);

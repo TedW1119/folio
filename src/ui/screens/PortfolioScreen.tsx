@@ -31,7 +31,6 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
     .filter((h) => h.shares > EPS)
     .map((h) => ({ h, v: valueHolding(h, data.priceMap.get(h.ticker)) }))
     .sort((a, b) => toCad(b.v.marketValue ?? b.h.totalCost, b.h.currency, rate) - toCad(a.v.marketValue ?? a.h.totalCost, a.h.currency, rate));
-  const closed = holdings.filter((h) => h.shares <= EPS);
 
   // Detail opens at the top; Back returns to where the list was.
   const listScrollY = useRef<number | null>(null);
@@ -121,22 +120,6 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
             </div>
           )}
 
-          {closed.length > 0 && (
-            <>
-              <h2 className="section-header">Closed positions</h2>
-              <div className="group">
-                {closed.map((h) => (
-                  <button key={h.key} type="button" className="row row-button" onClick={() => openHolding(h.key)}>
-                    <span className="row-main">
-                      <span className="row-title">{h.ticker}</span>
-                      <span className="row-sub">Sold, {names.get(h.accountId)}</span>
-                    </span>
-                    <span className="row-trailing"><Delta amount={h.realized} pct={h.realizedPct} currency={h.currency} /></span>
-                    </button>
-                ))}
-              </div>
-            </>
-          )}
         </>
       )}
     </div>
