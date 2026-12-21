@@ -35,3 +35,19 @@ describe('ActivityScreen', () => {
     expect(await screen.findByRole('dialog', { name: 'New Activity' })).toBeInTheDocument();
   });
 });
+
+describe('Stocks view', () => {
+  it('shows average buy, average sell and the difference for each stock', async () => {
+    const a = await addAccount('Questrade TFSA', 'TFSA');
+    await saveTrade(makeTrade({ accountId: a.id, ticker: 'AMD', currency: 'USD', shares: 5, price: 200, executedAt: '2026-01-05T10:00' }));
+    await saveTrade(makeTrade({ accountId: a.id, ticker: 'AMD', currency: 'USD', side: 'SELL', shares: 5, price: 250, executedAt: '2026-04-20T10:00' }));
+    await saveTrade(makeTrade({ accountId: a.id, ticker: 'NBIS', currency: 'USD', shares: 2, price: 230, executedAt: '2026-06-01T10:00' }));
+    const user = await renderApp();
+    await goToTab(user, 'Activity');
+    await user.click(screen.getByRole('radio', { name: 'Stocks' }));
+    expect(await screen.findByText('Avg buy US$200.00, avg sell US$250.00')).toBeInTheDocument();
+    expect(screen.getByText('+25.00%')).toBeInTheDocument();
+    expect(screen.getByText('Avg buy US$230.00, not sold yet')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Show')).not.toBeInTheDocument();
+  });
+});

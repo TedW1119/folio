@@ -5,6 +5,8 @@ import { formatMoney, formatShares } from '../../domain/format';
 import { CASH_FLOW_LABEL, type CashFlow, type Trade } from '../../domain/types';
 import { AccountChips } from '../components/AccountChips';
 import { Empty } from '../components/Empty';
+import { SegmentedControl } from '../components/SegmentedControl';
+import { StocksList } from './StocksList';
 import { IconPlus } from '../components/Icons';
 import { NavBar } from '../components/NavBar';
 import { safeWrite, useErrorBanner } from '../components/ErrorBanner';
@@ -82,6 +84,11 @@ export function ActivityScreen({ data, openEntry }: ScreenProps) {
   }
 
   const hasAny = data.trades.length + data.cashFlows.length > 0;
+  const [view, setView] = useState<'history' | 'stocks'>('history');
+  const visibleTrades = useMemo(
+    () => (accountId === 'ALL' ? data.trades : data.trades.filter((t) => t.accountId === accountId)),
+    [data.trades, accountId],
+  );
 
   return (
     <div className="screen">
@@ -97,7 +104,12 @@ export function ActivityScreen({ data, openEntry }: ScreenProps) {
         <Empty title="No accounts yet" body="Add an account in Settings to start recording activity." />
       ) : (
         <>
+          <div className="sheet-section">
+            <SegmentedControl label="Activity view" value={view} onChange={setView}
+              options={[{ value: 'history', label: 'History' }, { value: 'stocks', label: 'Stocks' }]} />
+          </div>
           <AccountChips accounts={data.accounts} value={accountId} onChange={setAccountId} />
+          {view === 'stocks' ? <StocksList trades={visibleTrades} /> : (<>
           <div className="filters">
             <label className="visually-hidden" htmlFor="f-kind">Show</label>
             <select id="f-kind" className="pill" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
@@ -159,6 +171,7 @@ export function ActivityScreen({ data, openEntry }: ScreenProps) {
               </section>
             ))
           )}
+          </>)}
         </>
       )}
     </div>
