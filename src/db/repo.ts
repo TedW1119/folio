@@ -1,4 +1,5 @@
 import { newId } from '../domain/id';
+import { dueDeposits, recurringFlows, type RecurringDeposit } from '../domain/recurring';
 import { TFSA_ANNUAL_LIMITS } from '../domain/tfsaLimits';
 import type { Account, AccountType, AppData, CashFlow, Currency, RoomBaseline, Settings, Trade } from '../domain/types';
 import { db } from './db';
@@ -34,18 +35,69 @@ export async function renameAccount(id: string, name: string): Promise<void> {
 
 export class AccountHasActivityError extends Error {
   constructor() {
-    super('This account has activity. Delete its trades and cash flows first.');
+    super('This account has activity or a repeating deposit. Delete its trades, cash flows and repeating deposits first.');
     this.name = 'AccountHasActivityError';
   }
 }
 
 export async function deleteAccount(id: string): Promise<void> {
-  const [trades, flows] = await Promise.all([
-    db.trades.where('accountId').equals(id).count(),
-    db.cashFlows.where('accountId').equals(id).count(),
-  ]);
-  if (trades + flows > 0) throw new AccountHasActivityError();
-  await db.accounts.delete(id);
+  await db.transaction('rw', [db.accounts, db.trades, db.cashFlows, db.meta], async () => {
+    const [trades, flows, settings] = await Promise.all([
+      db.trades.where('accountId').equals(id).count(),
+      db.cashFlows.where('accountId').equals(id).count(),
+      getSettings(),
+    ]);
+    const rules = (settings.recurringDeposits ?? []).filter((r) => r.accountId === id).length;
+    if (trades + flows + rules > 0) throw new AccountHasActivityError();
+    await db.accounts.delete(id);
+  });
+}
+
+/** Adds or replaces a repeating deposit rule (matched by id). */
+export async function saveRecurringDeposit(rule: RecurringDeposit): Promise<void> {
+  await db.transaction('rw', db.meta, async () => {
+    const current = (await getSettings()).recurringDeposits ?? [];
+    const next = current.some((r) => r.id === rule.id) ? current.map((r) => (r.id === rule.id ? rule : r)) : [...current, rule];
+    await updateSettings({ recurringDeposits: next });
+  });
+}
+
+/** Removes a rule. Deposits it already added stay in Activity. */
+export async function deleteRecurringDeposit(id: string): Promise<void> {
+  await db.transaction('rw', db.meta, async () => {
+    const current = (await getSettings()).recurringDeposits ?? [];
+    await updateSettings({ recurringDeposits: current.filter((r) => r.id !== id) });
+  });
+}
+
+/**
+ * Adds every repeating deposit that has come due through `today` and advances each rule's next date,
+ * in one transaction. Ids are deterministic and nextDate only moves forward, so running it twice (or
+ * concurrently) adds nothing new, and a generated deposit the user deleted is not re-added.
+ * Rules whose account no longer exists are skipped. Returns how many deposits were added.
+ */
+export async function applyRecurringDeposits(today: string): Promise<number> {
+  return db.transaction('rw', [db.meta, db.cashFlows, db.accounts], async () => {
+    const settings = await getSettings();
+    const rules = settings.recurringDeposits ?? [];
+    let added = 0;
+    const next: RecurringDeposit[] = [];
+    for (const rule of rules) {
+      const { dates, nextDate } = dueDeposits(rule, today);
+      if (dates.length === 0 || !(await db.accounts.get(rule.accountId))) {
+        next.push(rule);
+        continue;
+      }
+      const flows = recurringFlows(rule, dates);
+      const existing = await db.cashFlows.bulkGet(flows.map((f) => f.id));
+      const fresh = flows.filter((_, i) => existing[i] === undefined);
+      await db.cashFlows.bulkPut(fresh);
+      added += fresh.length;
+      next.push({ ...rule, nextDate });
+    }
+    if (next.some((r, i) => r !== rules[i])) await updateSettings({ recurringDeposits: next });
+    return added;
+  });
 }
 
 export const saveTrade = (t: Trade) => db.trades.put(t);
