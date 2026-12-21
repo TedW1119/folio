@@ -1,3 +1,5 @@
+import type { RecurringDeposit } from './recurring';
+
 /** DPSP = employer deferred profit sharing plan: tracked like any account, but never uses contribution room. */
 export type AccountType = 'TFSA' | 'FHSA' | 'RRSP' | 'DPSP' | 'NONREG';
 export type RegisteredType = 'TFSA' | 'FHSA' | 'RRSP';
@@ -71,6 +73,7 @@ export interface Settings {
   tfsaAnnualLimits: Record<number, number>;
   lastBackupAt?: string; // ISO instant
   lastAccountId?: string; // default account for new entries
+  recurringDeposits?: RecurringDeposit[]; // added automatically when the app opens
 }
 
 export interface AppData {

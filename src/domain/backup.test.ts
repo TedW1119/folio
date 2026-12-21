@@ -110,6 +110,29 @@ describe('backup', () => {
     });
   });
 
+  it('keeps repeating deposits and validates them', () => {
+    const rule = { id: 'r1', accountId: 'a1', amountCad: 131.31, everyWeeks: 2, nextDate: '2027-01-01' };
+    const withRules = (rules: unknown) => {
+      const file = JSON.parse(serializeBackup(data));
+      file.settings.recurringDeposits = rules;
+      return parseBackup(JSON.stringify(file));
+    };
+    const ok = withRules([rule, { ...rule, id: 'r2', note: 'Payroll' }]);
+    expect(ok.ok && ok.data.settings.recurringDeposits).toEqual([rule, { ...rule, id: 'r2', note: 'Payroll' }]);
+    // Older backups have none, which is fine.
+    expect(parseBackup(serializeBackup(data)).ok).toBe(true);
+
+    const invalid = { ok: false, error: 'Item 1 in repeating deposits is not valid.' };
+    expect(withRules([{ ...rule, amountCad: 0 }])).toEqual(invalid);
+    expect(withRules([{ ...rule, everyWeeks: 3 }])).toEqual(invalid);
+    expect(withRules([{ ...rule, nextDate: '2027-1-1' }])).toEqual(invalid);
+    expect(withRules([{ ...rule, note: 5 }])).toEqual(invalid);
+    expect(withRules({})).toEqual({ ok: false, error: 'The backup is missing its repeating deposits list.' });
+    expect(withRules([rule, rule])).toEqual({ ok: false, error: 'The backup has duplicate repeating deposits.' });
+    expect(withRules([{ ...rule, accountId: 'nope' }]))
+      .toEqual({ ok: false, error: 'A repeating deposit refers to an account that isn’t in the backup.' });
+  });
+
   it('reminds after 30 days or when never backed up', () => {
     const now = new Date('2026-12-08T00:00:00Z');
     expect(needsBackup(undefined, now)).toBe(true);

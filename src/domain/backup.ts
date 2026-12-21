@@ -2,6 +2,7 @@ import {
   ACCOUNT_TYPES, CASH_FLOW_KINDS, CURRENCIES,
   type Account, type AppData, type CashFlow, type Price, type RoomBaseline, type Settings, type Trade,
 } from './types';
+import { REPEAT_WEEKS } from './recurring';
 import { DATE_RE, DATETIME_RE } from './validation';
 
 export const BACKUP_VERSION = 1;
@@ -39,6 +40,21 @@ function validSettings(s: unknown): boolean {
 }
 
 const hasDuplicates = (keys: unknown[]): boolean => new Set(keys).size !== keys.length;
+
+/** Optional `settings.recurringDeposits`: valid rules with unique ids, each pointing at an account in the backup. */
+function checkRecurring(value: unknown, accountIds: Set<string>): string | null {
+  if (value === undefined) return null;
+  const error = checkList(value, 'repeating deposits', (r) =>
+    isStr(r.id) && isStr(r.accountId) && isNum(r.amountCad) && r.amountCad > 0 &&
+    REPEAT_WEEKS.includes(r.everyWeeks as never) && isDate(r.nextDate) && optStr(r.note));
+  if (error) return error;
+  const rules = value as Obj[];
+  if (hasDuplicates(rules.map((r) => r.id))) return 'The backup has duplicate repeating deposits.';
+  if (rules.some((r) => !accountIds.has(r.accountId as string))) {
+    return 'A repeating deposit refers to an account that isn’t in the backup.';
+  }
+  return null;
+}
 
 function checkList(value: unknown, name: string, guard: (v: Obj) => boolean): string | null {
   if (!Array.isArray(value)) return `The backup is missing its ${name} list.`;
@@ -93,6 +109,8 @@ export function parseBackup(text: string): ParseResult {
   if ([...trades, ...cashFlows].some((x) => !ids.has(x.accountId))) {
     return { ok: false, error: 'Some activity refers to an account that isn’t in the backup.' };
   }
+  const recurringError = checkRecurring((s as Obj).recurringDeposits, ids);
+  if (recurringError) return { ok: false, error: recurringError };
   return {
     ok: true,
     exportedAt: isStr(raw.exportedAt) ? raw.exportedAt : '',
