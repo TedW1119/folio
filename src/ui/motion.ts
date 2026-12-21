@@ -1,6 +1,3 @@
-/** iOS-like curve used for the sheet, swipe snap-back and segmented indicator. */
-export const IOS_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
-
 /**
  * True when animations should be skipped: the user asked for reduced motion, or the environment can't
  * report it (no matchMedia, e.g. jsdom), in which case nothing would animate anyway.
