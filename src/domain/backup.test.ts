@@ -110,6 +110,18 @@ describe('backup', () => {
     });
   });
 
+  it('keeps broker links on accounts and rejects invalid or shared ones', () => {
+    const file = JSON.parse(serializeBackup(data));
+    file.accounts[0].brokerRef = 'ws:TEST0001CAD';
+    const ok = parseBackup(JSON.stringify(file));
+    expect(ok.ok && ok.data.accounts[0].brokerRef).toBe('ws:TEST0001CAD');
+    file.accounts[0].brokerRef = 7;
+    expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: 'Item 1 in accounts is not valid.' });
+    file.accounts[0].brokerRef = 'ws:TEST0001CAD';
+    file.accounts.push({ ...file.accounts[0], id: 'a2' });
+    expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: 'The backup has duplicate broker links.' });
+  });
+
   it('keeps repeating deposits and validates them', () => {
     const rule = { id: 'r1', accountId: 'a1', amountCad: 131.31, everyWeeks: 2, nextDate: '2027-01-01' };
     const withRules = (rules: unknown) => {

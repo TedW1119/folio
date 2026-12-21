@@ -74,7 +74,8 @@ export function parseBackup(text: string): ParseResult {
     return { ok: false, error: `This backup uses version ${String(raw.version)}, but this app reads version ${BACKUP_VERSION}.` };
   }
   const listError = [
-    checkList(raw.accounts, 'accounts', (a) => isStr(a.id) && isStr(a.name) && oneOf(ACCOUNT_TYPES, a.type) && isStr(a.createdAt)),
+    checkList(raw.accounts, 'accounts', (a) =>
+      isStr(a.id) && isStr(a.name) && oneOf(ACCOUNT_TYPES, a.type) && isStr(a.createdAt) && optStr(a.brokerRef)),
     checkList(raw.trades, 'trades', (t) =>
       isStr(t.id) && isStr(t.accountId) && (t.side === 'BUY' || t.side === 'SELL') && isStr(t.ticker) &&
       oneOf(CURRENCIES, t.currency) && isNum(t.shares) && t.shares > 0 && isNonNeg(t.price) &&
@@ -92,6 +93,7 @@ export function parseBackup(text: string): ParseResult {
   const lists = raw as Record<'accounts' | 'trades' | 'cashFlows' | 'prices' | 'baselines', Obj[]>;
   const duplicate = ([
     ['accounts', lists.accounts.map((a) => a.id)],
+    ['broker links', lists.accounts.map((a) => a.brokerRef).filter((r) => r !== undefined)],
     ['trades', lists.trades.map((t) => t.id)],
     ['cash flows', lists.cashFlows.map((c) => c.id)],
     ['prices', lists.prices.map((p) => p.ticker)],

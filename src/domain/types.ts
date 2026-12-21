@@ -21,6 +21,8 @@ export interface Account {
   name: string;
   type: AccountType;
   createdAt: string; // ISO instant
+  /** The broker account this one imports from, e.g. "ws:<account id>" or "qt:<account #>". */
+  brokerRef?: string;
 }
 
 export interface Trade {

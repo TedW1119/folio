@@ -106,6 +106,48 @@ export const saveCashFlow = (c: CashFlow) => db.cashFlows.put(c);
 export const deleteCashFlow = (id: string) => db.cashFlows.delete(id);
 export const saveBaseline = (b: RoomBaseline) => db.baselines.put(b);
 
+export interface BrokerImportWrite {
+  /** Accounts to create (already carrying their brokerRef). */
+  newAccounts: Account[];
+  /** Existing accounts to link to a broker account, so the next import maps them automatically. */
+  links: { accountId: string; brokerRef: string }[];
+  trades: Trade[];
+  cashFlows: CashFlow[];
+}
+
+/**
+ * Writes a reviewed broker import in one transaction: new accounts, broker links, trades and cash flows
+ * (ids that already exist are left alone), and a starting price for any new ticker from its latest imported trade.
+ * Returns how many trades and cash flows were added.
+ */
+export async function applyBrokerImport(w: BrokerImportWrite, now: Date = new Date()): Promise<number> {
+  return db.transaction('rw', [db.accounts, db.trades, db.cashFlows, db.prices], async () => {
+    const refs = new Set([...w.newAccounts.map((a) => a.brokerRef), ...w.links.map((l) => l.brokerRef)]);
+    // A broker account links to one Folio account: unlink any other account that had the same ref.
+    for (const a of await db.accounts.toArray()) {
+      if (a.brokerRef && refs.has(a.brokerRef) && !w.links.some((l) => l.accountId === a.id && l.brokerRef === a.brokerRef)) {
+        await db.accounts.update(a.id, { brokerRef: undefined });
+      }
+    }
+    await db.accounts.bulkAdd(w.newAccounts);
+    for (const l of w.links) await db.accounts.update(l.accountId, { brokerRef: l.brokerRef });
+
+    const haveTrades = await db.trades.bulkGet(w.trades.map((t) => t.id));
+    const trades = w.trades.filter((_, i) => !haveTrades[i]);
+    const haveFlows = await db.cashFlows.bulkGet(w.cashFlows.map((f) => f.id));
+    const flows = w.cashFlows.filter((_, i) => !haveFlows[i]);
+    await db.trades.bulkAdd(trades);
+    await db.cashFlows.bulkAdd(flows);
+
+    const latest = new Map<string, Trade>();
+    for (const t of [...trades].sort((a, b) => a.executedAt.localeCompare(b.executedAt))) if (t.price > 0) latest.set(t.ticker, t);
+    const priced = await db.prices.bulkGet([...latest.keys()]);
+    const missing = [...latest.values()].filter((_, i) => !priced[i]);
+    await db.prices.bulkPut(missing.map((t) => ({ ticker: t.ticker, currency: t.currency, price: t.price, updatedAt: now.toISOString() })));
+    return trades.length + flows.length;
+  });
+}
+
 export async function setPrice(ticker: string, currency: Currency, price: number, now: Date = new Date()): Promise<void> {
   await db.prices.put({ ticker, currency, price, updatedAt: now.toISOString() });
 }
