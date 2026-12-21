@@ -98,7 +98,7 @@ export function RoomScreen({ data, today }: ScreenProps) {
             <dl className="room-details">
               <dt>Deposited in {thisYear}{sinceLabel(fhsaBase.asOf)}</dt><dd className="num">{formatMoney(fhsa.depositsThisYear)}</dd>
               <dt>Lifetime contributed</dt><dd className="num">{formatMoney(fhsa.lifetimeContributed)} of {formatMoney(FHSA_LIFETIME)}</dd>
-              <dt>Opened</dt><dd className="num">{formatDate(fhsaBase.asOf)}</dd>
+              <dt>Opened</dt><dd className="num">{fhsaBase.asOf.slice(0, 4)}</dd>
             </dl>
             <p className="footnote">Withdrawals don’t restore FHSA room.</p>
           </>

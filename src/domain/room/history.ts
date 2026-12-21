@@ -13,22 +13,25 @@ export function tfsaFromHistory(yearEligible: number, limits: Record<number, num
   return { type: 'TFSA', roomCad: limits[year] ?? 0, asOf: `${year}-01-01` };
 }
 
-/** FHSA room starts the day the first FHSA is opened: one year's room, nothing contributed yet. */
-export function fhsaFromHistory(openedOn: string): RoomBaseline {
-  return { type: 'FHSA', roomCad: FHSA_ANNUAL, asOf: openedOn, fhsaLifetimeContributed: 0 };
+/** FHSAs became available in 2023. */
+export const FHSA_FIRST_YEAR = 2023;
+
+/** FHSA room is per calendar year: the year you open your first FHSA gets the full $8,000, whatever the date. */
+export function fhsaFromHistory(openedYear: number): RoomBaseline {
+  return { type: 'FHSA', roomCad: FHSA_ANNUAL, asOf: `${openedYear}-01-01`, fhsaLifetimeContributed: 0 };
 }
 
 /** If a saved baseline matches what the full-history setup produces, return its inputs; else null. */
 export function historyMode(
   b: RoomBaseline, limits: Record<number, number>,
-): { year: number } | { opened: string } | null {
+): { year: number } | { openedYear: number } | null {
   if (b.type === 'TFSA') {
     const year = Number(b.asOf.slice(0, 4));
     const matches = b.asOf.endsWith('-01-01') && year >= TFSA_FIRST_YEAR && limits[year] === b.roomCad;
     return matches ? { year } : null;
   }
   if (b.type === 'FHSA') {
-    return b.roomCad === FHSA_ANNUAL && (b.fhsaLifetimeContributed ?? 0) === 0 ? { opened: b.asOf } : null;
+    return b.roomCad === FHSA_ANNUAL && (b.fhsaLifetimeContributed ?? 0) === 0 ? { openedYear: Number(b.asOf.slice(0, 4)) } : null;
   }
   return null;
 }

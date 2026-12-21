@@ -17,13 +17,14 @@ describe('room from full history', () => {
     expect(tfsaRoom(b, [], TFSA_ANNUAL_LIMITS, '2026-12-21').remaining).toBe(45500);
   });
 
-  it('starts FHSA room on the opening date with $8,000 and nothing contributed', () => {
-    expect(fhsaFromHistory('2024-04-10')).toEqual({ type: 'FHSA', roomCad: 8000, asOf: '2024-04-10', fhsaLifetimeContributed: 0 });
+  it('starts FHSA room on Jan 1 of the year it was opened with $8,000 and nothing contributed', () => {
+    expect(fhsaFromHistory(2024)).toEqual({ type: 'FHSA', roomCad: 8000, asOf: '2024-01-01', fhsaLifetimeContributed: 0 });
   });
 
   it('recognizes a saved full-history baseline so the form can reopen in that mode', () => {
     expect(historyMode(tfsaFromHistory(2020, TFSA_ANNUAL_LIMITS), TFSA_ANNUAL_LIMITS)).toEqual({ year: 2020 });
-    expect(historyMode(fhsaFromHistory('2024-04-10'), TFSA_ANNUAL_LIMITS)).toEqual({ opened: '2024-04-10' });
+    expect(historyMode(fhsaFromHistory(2024), TFSA_ANNUAL_LIMITS)).toEqual({ openedYear: 2024 });
+    expect(historyMode({ type: 'FHSA', roomCad: 8000, asOf: '2024-04-10', fhsaLifetimeContributed: 0 }, TFSA_ANNUAL_LIMITS)).toEqual({ openedYear: 2024 });
     expect(historyMode({ type: 'TFSA', roomCad: 12345, asOf: '2026-01-01' }, TFSA_ANNUAL_LIMITS)).toBeNull();
     expect(historyMode({ type: 'RRSP', roomCad: 8000, asOf: '2026-03-03' }, TFSA_ANNUAL_LIMITS)).toBeNull();
   });

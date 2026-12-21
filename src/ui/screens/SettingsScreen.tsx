@@ -19,7 +19,7 @@ import type { ScreenProps } from './types';
 
 function baselineSummary(b: RoomBaseline): string {
   if (b.type === 'TFSA') return `Since ${b.asOf.slice(0, 4)}`;
-  if (b.type === 'FHSA') return `Opened ${formatDate(b.asOf)}`;
+  if (b.type === 'FHSA') return `Opened ${b.asOf.slice(0, 4)}`;
   return `${formatMoney(b.roomCad)} as of ${formatDate(b.asOf)}`;
 }
 

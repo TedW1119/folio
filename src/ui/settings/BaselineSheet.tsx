@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { getSettings, saveBaseline } from '../../db/repo';
 import { todayIso, yearOf } from '../../domain/dates';
-import { fhsaFromHistory, historyMode, tfsaFromHistory } from '../../domain/room/history';
+import { FHSA_FIRST_YEAR, fhsaFromHistory, historyMode, tfsaFromHistory } from '../../domain/room/history';
 import { TFSA_ANNUAL_LIMITS } from '../../domain/tfsaLimits';
 import type { RegisteredType, RoomBaseline } from '../../domain/types';
 import { parseAmount } from '../../domain/validation';
@@ -11,7 +11,7 @@ import { Sheet, type SheetHandle } from '../components/Sheet';
 
 const HISTORY_HELP: Record<'TFSA' | 'FHSA', string> = {
   TFSA: 'Folio works out your room from the year you turned 18, or the year you moved to Canada if that was later. Log every TFSA deposit and withdrawal since then in Activity.',
-  FHSA: 'Folio starts your room on the day you opened your first FHSA. Log every FHSA deposit since then in Activity.',
+  FHSA: 'You get the full $8,000 for the year you opened your first FHSA, whatever the date. Log every FHSA deposit since then in Activity.',
 };
 
 const RRSP_HELP = 'Enter the RRSP deduction limit from your latest Notice of Assessment. Deposits from the as-of date on reduce it.';
@@ -25,30 +25,27 @@ export function BaselineSheet({ type, baseline, onClose }: { type: RegisteredTyp
   // TFSA and FHSA room is always worked out from your history; only RRSP is typed in.
   const fromHistory = type === 'TFSA' || type === 'FHSA';
   const saved = baseline ? historyMode(baseline, TFSA_ANNUAL_LIMITS) : null;
-  const initialYear = saved && 'year' in saved ? String(saved.year) : '';
+  const initialYear = saved ? String('year' in saved ? saved.year : saved.openedYear) : '';
   const [year, setYear] = useState(initialYear);
   const { run, busy } = useRun();
   const [errors, setErrors] = useState<{ room?: string; asOf?: string; year?: string }>({});
   const dirty = year !== initialYear || room !== initialRoom || asOf !== initialAsOf;
 
   async function saveFromHistory() {
-    if (type === 'TFSA') {
-      const y = Number(year.trim());
-      if (!/^\d{4}$/.test(year.trim()) || y < 1900 || y > yearOf(todayIso())) {
-        setErrors({ year: 'Enter a year from 1900 to this year.' });
-        return;
-      }
-      setErrors({});
-      const ok = await run(async () => saveBaseline(tfsaFromHistory(y, (await getSettings()).tfsaAnnualLimits)));
-      if (ok) sheet.current?.close();
-      return;
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) {
-      setErrors({ asOf: 'Choose the date you opened your first FHSA.' });
+    const y = Number(year.trim());
+    const thisYear = yearOf(todayIso());
+    const min = type === 'FHSA' ? FHSA_FIRST_YEAR : 1900;
+    if (!/^\d{4}$/.test(year.trim()) || y < min || y > thisYear) {
+      setErrors({
+        year: type === 'FHSA'
+          ? `FHSAs started in ${FHSA_FIRST_YEAR}. Enter a year from ${FHSA_FIRST_YEAR} to this year.`
+          : 'Enter a year from 1900 to this year.',
+      });
       return;
     }
     setErrors({});
-    const ok = await run(() => saveBaseline(fhsaFromHistory(asOf)));
+    const ok = await run(async () =>
+      saveBaseline(type === 'FHSA' ? fhsaFromHistory(y) : tfsaFromHistory(y, (await getSettings()).tfsaAnnualLimits)));
     if (ok) sheet.current?.close();
   }
 
@@ -70,15 +67,10 @@ export function BaselineSheet({ type, baseline, onClose }: { type: RegisteredTyp
       <form onSubmit={save} noValidate>
         {fromHistory ? (
           <div className="group">
-            {type === 'TFSA' ? (
-              <Field id="b-year" label="Year You Turned 18" error={errors.year}>
-                <input id="b-year" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} placeholder="2020" />
-              </Field>
-            ) : (
-              <Field id="b-opened" label="Date Opened" error={errors.asOf}>
-                <input id="b-opened" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
-              </Field>
-            )}
+            <Field id="b-year" label={type === 'FHSA' ? 'Year You Opened It' : 'Year You Turned 18'} error={errors.year}>
+              <input id="b-year" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)}
+                placeholder={type === 'FHSA' ? '2024' : '2020'} />
+            </Field>
           </div>
         ) : (
         <div className="group">
