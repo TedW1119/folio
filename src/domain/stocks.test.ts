@@ -15,6 +15,7 @@ describe('summarizeStocks', () => {
     expect(s.sharesSold).toBe(10);
     expect(s.avgSell).toBeCloseTo(1295 / 10);
     expect(s.changePct).toBeCloseTo(129.5 / 110.5 - 1);
+    expect(s.gain).toBeCloseTo(10 * (129.5 - 110.5));
     expect(s.lastTradeAt).toBe('2026-03-01T10:00');
   });
 
@@ -24,7 +25,7 @@ describe('summarizeStocks', () => {
       makeTrade({ ticker: 'AMZN', currency: 'CAD', executedAt: '2026-01-02T10:00' }),
     ]);
     expect(list).toHaveLength(2);
-    expect(list.every((s) => s.avgSell === null && s.changePct === null)).toBe(true);
+    expect(list.every((s) => s.avgSell === null && s.changePct === null && s.gain === null)).toBe(true);
   });
 
   it('lists the most recently traded stock first', () => {

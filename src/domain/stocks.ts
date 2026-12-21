@@ -9,6 +9,7 @@ export interface StockSummary {
   sharesSold: number;
   avgSell: number | null; // (shares × price − fees) / shares sold
   changePct: number | null; // avgSell vs avgBuy
+  gain: number | null; // shares sold × (avgSell − avgBuy), same basis as changePct
   lastTradeAt: string;
 }
 
@@ -29,7 +30,8 @@ export function summarizeStocks(trades: Trade[]): StockSummary[] {
       const avgSell = a.sq > 0 ? a.sp / a.sq : null;
       return {
         key, ticker: a.ticker, currency: a.currency, sharesBought: a.bq, avgBuy, sharesSold: a.sq, avgSell,
-        changePct: avgSell !== null && avgBuy > 0 ? avgSell / avgBuy - 1 : null, lastTradeAt: a.last,
+        changePct: avgSell !== null && avgBuy > 0 ? avgSell / avgBuy - 1 : null,
+        gain: avgSell !== null ? a.sq * (avgSell - avgBuy) : null, lastTradeAt: a.last,
       };
     })
     .sort((x, y) => (x.lastTradeAt < y.lastTradeAt ? 1 : x.lastTradeAt > y.lastTradeAt ? -1 : x.ticker.localeCompare(y.ticker)));
