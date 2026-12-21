@@ -129,7 +129,7 @@ export function SettingsScreen({ data, today }: ScreenProps) {
           <IconChevronRight />
         </button>
       </div>
-      <p className="section-footer">Find TFSA and FHSA room in CRA My Account and RRSP room on your Notice of Assessment.</p>
+      <p className="section-footer">Enter your TFSA and FHSA room from your own records. Find RRSP room on your Notice of Assessment.</p>
 
       <h2 className="section-header">Backup</h2>
       <div className="group">

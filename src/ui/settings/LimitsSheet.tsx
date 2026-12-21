@@ -37,7 +37,7 @@ export function LimitsSheet({ limits, today, onClose }: { limits: Record<number,
     <Sheet ref={sheet} title="TFSA Annual Limits" onClose={onClose} dirty={dirty}>
       <form onSubmit={save} noValidate>
         <p className="section-footer" style={{ marginBottom: 12 }}>
-          The CRA announces each year’s limit in the fall. Add it here once it’s announced.
+          Each year’s TFSA limit is announced in the fall. Add it here once it’s announced.
         </p>
         <div className="group">
           {years.map((y) => (

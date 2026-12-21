@@ -21,10 +21,12 @@ function RoomCard({ type, children }: { type: AccountType; children: ReactNode }
 }
 
 function SetupPrompt({ type, onSetUp }: { type: RegisteredType; onSetUp: (type: RegisteredType) => void }) {
-  const source = type === 'RRSP' ? 'your latest Notice of Assessment' : 'CRA My Account';
+  const caption = type === 'RRSP'
+    ? 'Set your RRSP room from your latest Notice of Assessment to start tracking.'
+    : `Enter how much ${type} room you have to start tracking.`;
   return (
     <>
-      <p className="room-caption">Set your {type} room from {source} to start tracking.</p>
+      <p className="room-caption">{caption}</p>
       <button type="button" className="btn btn-plain" onClick={() => onSetUp(type)}>Set Up {type} Room</button>
     </>
   );

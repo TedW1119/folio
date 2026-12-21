@@ -57,7 +57,7 @@ interface Price { ticker: string; currency: Currency; price: number; updatedAt: 
 
 interface RoomBaseline {   // one per registered account type
   type: 'TFSA' | 'FHSA' | 'RRSP';
-  roomCad: number;         // available room as shown by CRA / NOA
+  roomCad: number;         // TFSA/FHSA: room the user enters from their own records; RRSP: from the NOA
   asOf: string;            // ISO date; room at the START of this day: activity on or after it counts
   // FHSA only:
   fhsaLifetimeContributed?: number; // total contributed up to asOf
@@ -160,7 +160,7 @@ A bottom tab bar with 4 tabs, each with an SF-Symbols-style icon and a one-word 
 4. **Room**
    - One card per type (TFSA, FHSA, RRSP, Non-registered).
    - Each card shows the remaining amount large, a progress bar with a text value, and the details above.
-   - If no baseline is set, the empty state says: "Set your TFSA room from CRA My Account".
+   - If no baseline is set, the empty state says: "Enter how much TFSA room you have to start tracking.".
 5. **Settings**
    - Accounts (add/rename/delete; delete is blocked while the account has activity).
    - USD→CAD rate.
