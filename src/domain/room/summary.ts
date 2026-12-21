@@ -9,6 +9,7 @@ export interface RoomSummary {
   FHSA: FhsaRoom | null;
   RRSP: RrspRoom | null;
   NONREG: NonRegTotals;
+  DPSP: NonRegTotals; // employer contributions; no room of its own (they lower next year's RRSP room via the NOA)
 }
 
 export function flowsForType(accounts: Account[], flows: CashFlow[], type: AccountType): CashFlow[] {
@@ -28,5 +29,6 @@ export function roomSummary(
     FHSA: fhsa ? fhsaRoom(fhsa, flowsForType(accounts, flows, 'FHSA'), today) : null,
     RRSP: rrsp ? rrspRoom(rrsp, flowsForType(accounts, flows, 'RRSP'), today) : null,
     NONREG: nonRegTotals(flowsForType(accounts, flows, 'NONREG')),
+    DPSP: nonRegTotals(flowsForType(accounts, flows, 'DPSP')),
   };
 }

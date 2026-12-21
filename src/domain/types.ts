@@ -1,14 +1,16 @@
-export type AccountType = 'TFSA' | 'FHSA' | 'RRSP' | 'NONREG';
-export type RegisteredType = Exclude<AccountType, 'NONREG'>;
+/** DPSP = employer deferred profit sharing plan: tracked like any account, but never uses contribution room. */
+export type AccountType = 'TFSA' | 'FHSA' | 'RRSP' | 'DPSP' | 'NONREG';
+export type RegisteredType = 'TFSA' | 'FHSA' | 'RRSP';
 export type Currency = 'CAD' | 'USD';
 
-export const ACCOUNT_TYPES: AccountType[] = ['TFSA', 'FHSA', 'RRSP', 'NONREG'];
+export const ACCOUNT_TYPES: AccountType[] = ['TFSA', 'FHSA', 'RRSP', 'DPSP', 'NONREG'];
 export const REGISTERED_TYPES: RegisteredType[] = ['TFSA', 'FHSA', 'RRSP'];
 export const CURRENCIES: Currency[] = ['CAD', 'USD'];
 export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   TFSA: 'TFSA',
   FHSA: 'FHSA',
   RRSP: 'RRSP',
+  DPSP: 'DPSP',
   NONREG: 'Non-registered',
 };
 

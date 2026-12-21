@@ -143,6 +143,18 @@ export function RoomScreen({ data, today }: ScreenProps) {
         </dl>
       </RoomCard>
 
+      {data.accounts.some((a) => a.type === 'DPSP') && (
+        <RoomCard type="DPSP">
+          <Money amount={summary.DPSP.net} className="room-amount" />
+          <div className="room-caption">employer contributions, don’t use your RRSP room</div>
+          <dl className="room-details">
+            <dt>Contributed</dt><dd className="num">{formatMoney(summary.DPSP.deposited)}</dd>
+            <dt>Withdrawn</dt><dd className="num">{formatMoney(summary.DPSP.withdrawn)}</dd>
+          </dl>
+          <p className="footnote">They lower next year’s RRSP room instead. Your next Notice of Assessment includes that.</p>
+        </RoomCard>
+      )}
+
       {setupType && <BaselineSheet type={setupType} baseline={baseline(setupType)} onClose={() => setSetupType(null)} />}
     </div>
   );

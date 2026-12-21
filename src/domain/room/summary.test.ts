@@ -26,3 +26,18 @@ describe('roomSummary', () => {
     expect(s.NONREG.deposited).toBe(250);
   });
 });
+
+describe('DPSP', () => {
+  it('tracks employer DPSP money without touching RRSP room', () => {
+    const accounts = [acct('r1', 'RRSP'), acct('d1', 'DPSP')];
+    const flows = [
+      makeFlow({ accountId: 'r1', amountCad: 131.31, date: '2026-03-13' }),
+      makeFlow({ accountId: 'd1', amountCad: 131.31, date: '2026-03-13' }),
+    ];
+    const baselines: RoomBaseline[] = [{ type: 'RRSP', roomCad: 31969, asOf: '2026-03-03' }];
+    const s = roomSummary(accounts, flows, baselines, TFSA_ANNUAL_LIMITS, '2026-12-21');
+    expect(s.RRSP?.remaining).toBe(31837.69);
+    expect(s.DPSP.deposited).toBe(131.31);
+    expect(s.NONREG.deposited).toBe(0);
+  });
+});

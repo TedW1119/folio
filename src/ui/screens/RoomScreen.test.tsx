@@ -67,3 +67,14 @@ describe('RoomScreen', () => {
     expect(await screen.findByText(/As of Jan 2, 2027\./)).toBeInTheDocument();
   });
 });
+
+describe('DPSP tile', () => {
+  it('shows employer DPSP contributions and says they don’t use RRSP room', async () => {
+    const d = await addAccount('Canada Life DPSP', 'DPSP');
+    await saveCashFlow(makeFlow({ accountId: d.id, amountCad: 919.17, date: '2025-12-19' }));
+    const user = await renderApp();
+    await goToTab(user, 'Room');
+    expect(await screen.findByRole('heading', { name: 'DPSP' })).toBeInTheDocument();
+    expect(screen.getByText('employer contributions, don’t use your RRSP room')).toBeInTheDocument();
+  });
+});
