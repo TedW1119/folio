@@ -26,6 +26,7 @@ describe('RoomScreen', () => {
     await goToTab(user, 'Room');
     await user.click(screen.getByRole('button', { name: 'Set Up TFSA Room' }));
     const dialog = await screen.findByRole('dialog', { name: 'TFSA Room' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Enter room' }));
     await user.type(within(dialog).getByLabelText('Room (CAD)'), '7000');
     await user.click(within(dialog).getByRole('button', { name: 'Save Room' }));
     await waitFor(async () => expect((await db.baselines.get('TFSA'))?.roomCad).toBe(7000));

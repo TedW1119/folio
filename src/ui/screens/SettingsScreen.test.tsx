@@ -84,9 +84,44 @@ describe('SettingsScreen', () => {
     await goToTab(user, 'Settings');
     await user.click(screen.getByRole('button', { name: /^TFSA Not set/ }));
     const dialog = await screen.findByRole('dialog', { name: 'TFSA Room' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Enter room' }));
     await user.type(within(dialog).getByLabelText('Room (CAD)'), '7000');
     await user.click(within(dialog).getByRole('button', { name: 'Save Room' }));
     await waitFor(async () => expect((await db.baselines.get('TFSA'))?.roomCad).toBe(7000));
+  });
+
+  it('works out TFSA room from the year you turned 18', async () => {
+    const user = await renderApp();
+    await goToTab(user, 'Settings');
+    await user.click(screen.getByRole('button', { name: /^TFSA Not set/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'TFSA Room' });
+    expect(within(dialog).getByRole('radio', { name: 'Full history' })).toHaveAttribute('aria-checked', 'true');
+    await user.type(within(dialog).getByLabelText('Year You Turned 18'), '2020');
+    await user.click(within(dialog).getByRole('button', { name: 'Save Room' }));
+    await waitFor(async () => expect(await db.baselines.get('TFSA')).toEqual({ type: 'TFSA', roomCad: 6000, asOf: '2020-01-01' }));
+  });
+
+  it('rejects a year in the future for full-history TFSA room', async () => {
+    const user = await renderApp();
+    await goToTab(user, 'Settings');
+    await user.click(screen.getByRole('button', { name: /^TFSA Not set/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'TFSA Room' });
+    await user.type(within(dialog).getByLabelText('Year You Turned 18'), '2999');
+    await user.click(within(dialog).getByRole('button', { name: 'Save Room' }));
+    expect(await within(dialog).findByText('Enter a year from 1900 to this year.')).toBeInTheDocument();
+    expect(await db.baselines.get('TFSA')).toBeUndefined();
+  });
+
+  it('starts FHSA room on the date it was opened', async () => {
+    const user = await renderApp();
+    await goToTab(user, 'Settings');
+    await user.click(screen.getByRole('button', { name: /^FHSA Not set/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'FHSA Room' });
+    const opened = within(dialog).getByLabelText('Date Opened');
+    await user.clear(opened);
+    await user.type(opened, '2024-04-10');
+    await user.click(within(dialog).getByRole('button', { name: 'Save Room' }));
+    await waitFor(async () => expect(await db.baselines.get('FHSA')).toEqual({ type: 'FHSA', roomCad: 8000, asOf: '2024-04-10', fhsaLifetimeContributed: 0 }));
   });
 
   it('rejects an invalid backup and restores a valid one', async () => {
