@@ -15,6 +15,9 @@ import { useToast } from '../components/Toast';
 import { AccountSheet } from '../settings/AccountSheet';
 import { BaselineSheet } from '../settings/BaselineSheet';
 import { LimitsSheet } from '../settings/LimitsSheet';
+import { RecurringSheet } from '../settings/RecurringSheet';
+import { defaultAccountId } from '../entry/defaults';
+import { repeatLabel, type RecurringDeposit } from '../../domain/recurring';
 import type { ScreenProps } from './types';
 
 function baselineSummary(b: RoomBaseline): string {
@@ -27,6 +30,7 @@ type OpenSheet =
   | { kind: 'account'; account?: Account }
   | { kind: 'baseline'; type: RegisteredType }
   | { kind: 'limits' }
+  | { kind: 'recurring'; rule?: RecurringDeposit }
   | null;
 
 export function SettingsScreen({ data, today }: ScreenProps) {
@@ -137,6 +141,26 @@ export function SettingsScreen({ data, today }: ScreenProps) {
       </div>
       <p className="section-footer">Enter your TFSA and FHSA room from your own records. Find RRSP room on your Notice of Assessment.</p>
 
+      <h2 className="section-header">Repeating deposits</h2>
+      <div className="group">
+        {(data.settings.recurringDeposits ?? []).map((r) => (
+          <button key={r.id} type="button" className="row row-button" onClick={() => setSheet({ kind: 'recurring', rule: r })}>
+            <span className="row-main">
+              <span className="row-title">{data.accounts.find((a) => a.id === r.accountId)?.name ?? 'Missing account'}</span>
+              <span className="row-sub num">{formatMoney(r.amountCad)} {repeatLabel(r.everyWeeks)}, next {formatDate(r.nextDate)}</span>
+            </span>
+            <IconChevronRight />
+          </button>
+        ))}
+        <button type="button" className="row row-button accent" disabled={data.accounts.length === 0}
+          onClick={() => setSheet({ kind: 'recurring' })}>Add Repeating Deposit</button>
+      </div>
+      <p className="section-footer">
+        {data.accounts.length === 0
+          ? 'Add an account first.'
+          : 'For deposits on a fixed schedule, like payroll contributions. Folio adds each one when you open the app.'}
+      </p>
+
       <h2 className="section-header">Backup</h2>
       <div className="group">
         <button type="button" className="row row-button accent" onClick={() => void onExport()}>Export Backup</button>
@@ -165,6 +189,10 @@ export function SettingsScreen({ data, today }: ScreenProps) {
       {sheet?.kind === 'account' && <AccountSheet account={sheet.account} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'baseline' && (
         <BaselineSheet type={sheet.type} baseline={data.baselines.find((b) => b.type === sheet.type)} onClose={() => setSheet(null)} />
+      )}
+      {sheet?.kind === 'recurring' && (
+        <RecurringSheet rule={sheet.rule} accounts={data.accounts} defaultAccountId={defaultAccountId(data)} today={today}
+          onClose={() => setSheet(null)} />
       )}
       {sheet?.kind === 'limits' && <LimitsSheet limits={data.settings.tfsaAnnualLimits} today={today} onClose={() => setSheet(null)} />}
     </div>

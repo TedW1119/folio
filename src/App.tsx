@@ -12,6 +12,7 @@ import { PortfolioScreen } from './ui/screens/PortfolioScreen';
 import { RoomScreen } from './ui/screens/RoomScreen';
 import { SettingsScreen } from './ui/screens/SettingsScreen';
 import type { ScreenProps } from './ui/screens/types';
+import { useApplyRecurring } from './ui/recurringActions';
 import { useAppData } from './ui/useAppData';
 
 export default function App() {
@@ -46,6 +47,13 @@ function Shell() {
   }, [data.loaded]);
   const scrollByTab = useRef<Partial<Record<TabId, number>>>({});
   const [today, setToday] = useState(todayIso);
+  const applyRecurring = useApplyRecurring();
+
+  // No server: "automatic" repeating deposits are added when the app opens, and again when a new day arrives.
+  // Safe to run repeatedly (StrictMode, resume): occurrences have fixed ids and the next date only moves forward.
+  useEffect(() => {
+    if (data.loaded) void applyRecurring(today);
+  }, [data.loaded, today, applyRecurring]);
 
   // A home-screen app can sit in the background for days; refresh "today" whenever it comes back.
   useEffect(() => {

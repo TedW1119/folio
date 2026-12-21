@@ -64,6 +64,7 @@ h1, h2, p { margin: 0; }
 }
 .row-button { cursor: pointer; transition: background-color 200ms ease-out; }
 .row-button:active { background: var(--fill); transition-duration: 100ms; }
+.row-button:disabled { color: var(--secondary); cursor: default; background: transparent; }
 .row-main { flex: 1; min-width: 0; display: block; }
 .row-title { display: block; font-size: 1.0625rem; font-weight: 600; overflow-wrap: anywhere; }
 .row-sub { display: block; font-size: 0.9375rem; color: var(--secondary); margin-top: 3px; }
