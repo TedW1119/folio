@@ -15,6 +15,9 @@ window.addEventListener('unhandledrejection', (e) => reportError(e.reason));
 
 void requestPersistence();
 
+// New versions load on the next launch or resume, without closing the app twice.
+if (import.meta.env.PROD) void import('./ui/update/appUpdate').then((m) => m.startAppUpdates());
+
 async function start() {
   // DEV ONLY: ?demo resets the database to sample data for screenshots. Compiled out of production builds.
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('demo')) {

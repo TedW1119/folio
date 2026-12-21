@@ -4,6 +4,7 @@ import { ErrorBannerProvider } from './ui/components/ErrorBanner';
 import { ErrorBoundary } from './ui/components/ErrorBoundary';
 import { TabBar, type TabId } from './ui/components/TabBar';
 import { ToastProvider } from './ui/components/Toast';
+import { UpdateBanner } from './ui/update/UpdateBanner';
 import { EntrySheet } from './ui/entry/EntrySheet';
 import type { EntryTarget } from './ui/entry/types';
 import { ActivityScreen } from './ui/screens/ActivityScreen';
@@ -83,6 +84,7 @@ function Shell() {
         </main>
       )}
       <TabBar current={tab} onChange={goTo} />
+      <UpdateBanner />
       {entry && data.loaded && <EntrySheet target={entry} data={data} onClose={() => setEntry(null)} />}
     </div>
   );
