@@ -57,3 +57,17 @@ describe('PortfolioScreen', () => {
     expect(await screen.findByText('Back up your data — it only lives on this iPhone.')).toBeInTheDocument();
   });
 });
+
+describe('realized gains', () => {
+  it('shows the gain and percentage for a closed position and each sale', async () => {
+    const a = await addAccount('Questrade TFSA', 'TFSA');
+    await saveTrade(makeTrade({ id: 'b1', accountId: a.id, ticker: 'AMD', currency: 'USD', shares: 5, price: 200, executedAt: '2026-01-05T10:00' }));
+    await saveTrade(makeTrade({ id: 's1', accountId: a.id, ticker: 'AMD', currency: 'USD', side: 'SELL', shares: 5, price: 250, executedAt: '2026-04-20T10:00' }));
+    await updateSettings({ lastBackupAt: new Date().toISOString() });
+    const user = await renderApp();
+    expect(await screen.findByText('+US$250.00 (+25.00%)')).toBeInTheDocument();
+    await user.click(screen.getByText('AMD'));
+    expect(await screen.findByText('bought at US$200.00')).toBeInTheDocument();
+    expect(screen.getAllByText('+US$250.00 (+25.00%)').length).toBeGreaterThanOrEqual(2);
+  });
+});

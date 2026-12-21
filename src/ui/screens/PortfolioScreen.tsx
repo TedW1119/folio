@@ -131,7 +131,7 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
                       <span className="row-title">{h.ticker}</span>
                       <span className="row-sub">Sold, {names.get(h.accountId)}</span>
                     </span>
-                    <span className="row-trailing"><Delta amount={h.realized} pct={null} currency={h.currency} /></span>
+                    <span className="row-trailing"><Delta amount={h.realized} pct={h.realizedPct} currency={h.currency} /></span>
                     </button>
                 ))}
               </div>

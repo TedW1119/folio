@@ -2,6 +2,15 @@ import type { Currency, Price, Trade } from './types';
 
 export const EPS = 1e-9;
 
+/** One sell, priced against the average cost at the time. */
+export interface Sale {
+  tradeId: string;
+  proceeds: number; // shares × price − fee
+  costBasis: number; // average cost × shares
+  gain: number;
+  gainPct: number | null;
+}
+
 export interface Holding {
   key: string;
   accountId: string;
@@ -11,6 +20,9 @@ export interface Holding {
   totalCost: number; // book cost incl. fees, trade currency
   avgCost: number;
   realized: number; // trade currency
+  realizedCost: number; // total cost basis of everything sold
+  realizedPct: number | null; // realized / realizedCost
+  sales: Sale[]; // chronological
   invalid: boolean; // a sell exceeded shares held
   trades: Trade[]; // chronological
 }
@@ -37,7 +49,7 @@ export function computeHoldings(trades: Trade[]): Holding[] {
     if (!h) {
       h = {
         key, accountId: t.accountId, ticker: t.ticker, currency: t.currency,
-        shares: 0, totalCost: 0, avgCost: 0, realized: 0, invalid: false, trades: [],
+        shares: 0, totalCost: 0, avgCost: 0, realized: 0, realizedCost: 0, realizedPct: null, sales: [], invalid: false, trades: [],
       };
       byKey.set(key, h);
     }
@@ -49,7 +61,13 @@ export function computeHoldings(trades: Trade[]): Holding[] {
       h.invalid = true;
     } else {
       const avg = h.shares > EPS ? h.totalCost / h.shares : 0;
-      h.realized += t.shares * t.price - t.fee - avg * t.shares;
+      const costBasis = avg * t.shares;
+      const proceeds = t.shares * t.price - t.fee;
+      const gain = proceeds - costBasis;
+      h.sales.push({ tradeId: t.id, proceeds, costBasis, gain, gainPct: costBasis > EPS ? gain / costBasis : null });
+      h.realizedCost += costBasis;
+      h.realizedPct = h.realizedCost > EPS ? (h.realized + gain) / h.realizedCost : null;
+      h.realized += gain;
       h.totalCost -= avg * t.shares;
       h.shares -= t.shares;
       if (h.shares <= EPS) {

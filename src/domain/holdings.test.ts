@@ -155,3 +155,30 @@ describe('sharesHeldAt', () => {
     expect(sharesHeldAt(trades, 'a1', 'AAPL', 'USD', '2026-12-01T00:00')).toBe(0);
   });
 });
+
+describe('per-sale gains', () => {
+  it('records each sale’s proceeds, cost basis, gain and percentage', () => {
+    const [h] = computeHoldings([
+      makeTrade({ id: 'b1', shares: 10, price: 100, executedAt: '2026-01-01T10:00' }),
+      makeTrade({ id: 'b2', shares: 10, price: 120, executedAt: '2026-01-02T10:00' }),
+      makeTrade({ id: 's1', side: 'SELL', shares: 5, price: 130, fee: 2, executedAt: '2026-01-03T10:00' }),
+      makeTrade({ id: 's2', side: 'SELL', shares: 15, price: 99, executedAt: '2026-01-04T10:00' }),
+    ]);
+    expect(h.sales).toHaveLength(2);
+    const [a, b] = h.sales;
+    expect(a.tradeId).toBe('s1');
+    expect(a.costBasis).toBeCloseTo(550);
+    expect(a.proceeds).toBeCloseTo(648);
+    expect(a.gain).toBeCloseTo(98);
+    expect(a.gainPct).toBeCloseTo(98 / 550);
+    expect(b.gain).toBeCloseTo(15 * 99 - 1650);
+    expect(h.realizedCost).toBeCloseTo(2200);
+    expect(h.realizedPct).toBeCloseTo(h.realized / 2200);
+  });
+
+  it('has no realized percentage before anything is sold', () => {
+    const [h] = computeHoldings([makeTrade()]);
+    expect(h.sales).toEqual([]);
+    expect(h.realizedPct).toBeNull();
+  });
+});

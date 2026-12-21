@@ -78,7 +78,7 @@ export function HoldingDetail({ holding: h, data, onBack, openEntry }: Props) {
         <InfoRow label="Shares" value={formatShares(h.shares)} />
         <InfoRow label="Average cost" value={formatMoney(h.avgCost, h.currency)} />
         <InfoRow label="Book cost" value={formatMoney(h.totalCost, h.currency)} />
-        <InfoRow label="Realized gain" value={<Delta amount={h.realized} pct={null} currency={h.currency} />} />
+        <InfoRow label="Realized gain" value={<Delta amount={h.realized} pct={h.realizedPct} currency={h.currency} />} />
       </div>
 
       <h2 className="section-header">Current price</h2>
@@ -94,14 +94,23 @@ export function HoldingDetail({ holding: h, data, onBack, openEntry }: Props) {
 
       <h2 className="section-header">Trades</h2>
       <div className="group">
-        {[...h.trades].reverse().map((t) => (
-          <button key={t.id} type="button" className="row row-button" onClick={() => openEntry({ kind: 'trade', trade: t })}>
-            <span className="row-main">
-              <span className="row-title">{t.side === 'BUY' ? 'Buy' : 'Sell'} {formatShares(t.shares)} @ {formatMoney(t.price, t.currency)}</span>
-              <span className="row-sub">{formatShortDate(t.executedAt)}, {t.executedAt.slice(0, 4)}</span>
-            </span>
-          </button>
-        ))}
+        {[...h.trades].reverse().map((t) => {
+          const sale = t.side === 'SELL' ? h.sales.find((s) => s.tradeId === t.id) : undefined;
+          return (
+            <button key={t.id} type="button" className="row row-button" onClick={() => openEntry({ kind: 'trade', trade: t })}>
+              <span className="row-main">
+                <span className="row-title">{t.side === 'BUY' ? 'Buy' : 'Sell'} {formatShares(t.shares)} @ {formatMoney(t.price, t.currency)}</span>
+                <span className="row-sub">{formatShortDate(t.executedAt)}, {t.executedAt.slice(0, 4)}</span>
+              </span>
+              {sale && (
+                <span className="row-trailing">
+                  <Delta amount={sale.gain} pct={sale.gainPct} currency={t.currency} />
+                  <span className="row-sub">bought at {formatMoney(sale.costBasis / t.shares, t.currency)}</span>
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
