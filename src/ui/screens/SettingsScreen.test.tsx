@@ -79,26 +79,26 @@ describe('SettingsScreen', () => {
     }
   });
 
-  it('sets a TFSA baseline', async () => {
-    const user = await renderApp();
-    await goToTab(user, 'Settings');
-    await user.click(screen.getByRole('button', { name: /^TFSA Not set/ }));
-    const dialog = await screen.findByRole('dialog', { name: 'TFSA Room' });
-    await user.click(within(dialog).getByRole('radio', { name: 'Enter room' }));
-    await user.type(within(dialog).getByLabelText('Room (CAD)'), '7000');
-    await user.click(within(dialog).getByRole('button', { name: 'Save Room' }));
-    await waitFor(async () => expect((await db.baselines.get('TFSA'))?.roomCad).toBe(7000));
-  });
-
   it('works out TFSA room from the year you turned 18', async () => {
     const user = await renderApp();
     await goToTab(user, 'Settings');
     await user.click(screen.getByRole('button', { name: /^TFSA Not set/ }));
     const dialog = await screen.findByRole('dialog', { name: 'TFSA Room' });
-    expect(within(dialog).getByRole('radio', { name: 'Full history' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(dialog).queryByLabelText('Room (CAD)')).not.toBeInTheDocument();
     await user.type(within(dialog).getByLabelText('Year You Turned 18'), '2020');
     await user.click(within(dialog).getByRole('button', { name: 'Save Room' }));
     await waitFor(async () => expect(await db.baselines.get('TFSA')).toEqual({ type: 'TFSA', roomCad: 6000, asOf: '2020-01-01' }));
+    expect(await screen.findByText('Since 2020')).toBeInTheDocument();
+  });
+
+  it('still asks for RRSP room by hand', async () => {
+    const user = await renderApp();
+    await goToTab(user, 'Settings');
+    await user.click(screen.getByRole('button', { name: /^RRSP Not set/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'RRSP Room' });
+    await user.type(within(dialog).getByLabelText('Room (CAD)'), '8200');
+    await user.click(within(dialog).getByRole('button', { name: 'Save Room' }));
+    await waitFor(async () => expect((await db.baselines.get('RRSP'))?.roomCad).toBe(8200));
   });
 
   it('rejects a year in the future for full-history TFSA room', async () => {

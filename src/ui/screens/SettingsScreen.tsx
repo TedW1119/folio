@@ -4,7 +4,7 @@ import { getPreImport, importReplacing, restorePreImport, updateSettings } from 
 import { parseBackup } from '../../domain/backup';
 import { formatDate, formatInstant } from '../../domain/dates';
 import { formatMoney } from '../../domain/format';
-import { ACCOUNT_TYPE_LABEL, REGISTERED_TYPES, type Account, type RegisteredType } from '../../domain/types';
+import { ACCOUNT_TYPE_LABEL, REGISTERED_TYPES, type Account, type RegisteredType, type RoomBaseline } from '../../domain/types';
 import { parseAmount } from '../../domain/validation';
 import { readFileText, useExportBackup } from '../backupActions';
 import { useRun } from '../components/ErrorBanner';
@@ -16,6 +16,12 @@ import { AccountSheet } from '../settings/AccountSheet';
 import { BaselineSheet } from '../settings/BaselineSheet';
 import { LimitsSheet } from '../settings/LimitsSheet';
 import type { ScreenProps } from './types';
+
+function baselineSummary(b: RoomBaseline): string {
+  if (b.type === 'TFSA') return `Since ${b.asOf.slice(0, 4)}`;
+  if (b.type === 'FHSA') return `Opened ${formatDate(b.asOf)}`;
+  return `${formatMoney(b.roomCad)} as of ${formatDate(b.asOf)}`;
+}
 
 type OpenSheet =
   | { kind: 'account'; account?: Account }
@@ -118,7 +124,7 @@ export function SettingsScreen({ data, today }: ScreenProps) {
             <button key={type} type="button" className="row row-button" onClick={() => setSheet({ kind: 'baseline', type })}>
               <span className="row-main">
                 <span className="row-title">{type}</span>
-                <span className="row-sub num">{b ? `${formatMoney(b.roomCad)} as of ${formatDate(b.asOf)}` : 'Not set'}</span>
+                <span className="row-sub num">{b ? baselineSummary(b) : 'Not set'}</span>
               </span>
               <IconChevronRight />
             </button>

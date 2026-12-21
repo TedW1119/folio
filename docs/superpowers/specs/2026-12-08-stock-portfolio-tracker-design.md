@@ -107,7 +107,7 @@ Every room calculation sums all accounts of the same type, because CRA limits ar
 - Also show: deposits this year, and withdrawals this year that come back on Jan 1 next year.
 - Missing limit for a year: treat it as 0 and show a prompt to enter it in Settings.
 
-**Full-history setup (TFSA, FHSA)** — instead of typing a room amount, the user can pick "Full history":
+**Full-history setup (TFSA, FHSA)** — the only way to set TFSA/FHSA room (no manual amount; RRSP stays manual):
 - TFSA: enter the year you turned 18 (or became a resident, if later). Baseline = that year's limit, as of
   Jan 1 of that year (no earlier than 2009). All later limits are added by the TFSA rules.
 - FHSA: enter the date the first FHSA was opened. Baseline = $8,000 as of that date, $0 lifetime contributed.

@@ -80,7 +80,7 @@ export function RoomScreen({ data, today }: ScreenProps) {
             <dl className="room-details">
               <dt>Deposited in {thisYear}{sinceLabel(tfsaBase.asOf)}</dt><dd className="num">{formatMoney(tfsa.depositsThisYear)}</dd>
               <dt>Withdrawn in {thisYear}, returns Jan 1, {thisYear + 1}</dt><dd className="num">{formatMoney(tfsa.withdrawalsReturningNextYear)}</dd>
-              <dt>Starting room ({formatDate(tfsaBase.asOf)})</dt><dd className="num">{formatMoney(tfsaBase.roomCad)}</dd>
+              <dt>Counting since</dt><dd className="num">{formatDate(tfsaBase.asOf)}</dd>
             </dl>
             {tfsa.missingLimitYears.length > 0 && (
               <p className="room-warning warn">Enter the TFSA limit for {tfsa.missingLimitYears.join(', ')} in Settings.</p>
@@ -98,7 +98,7 @@ export function RoomScreen({ data, today }: ScreenProps) {
             <dl className="room-details">
               <dt>Deposited in {thisYear}{sinceLabel(fhsaBase.asOf)}</dt><dd className="num">{formatMoney(fhsa.depositsThisYear)}</dd>
               <dt>Lifetime contributed</dt><dd className="num">{formatMoney(fhsa.lifetimeContributed)} of {formatMoney(FHSA_LIFETIME)}</dd>
-              <dt>Starting room ({formatDate(fhsaBase.asOf)})</dt><dd className="num">{formatMoney(fhsaBase.roomCad)}</dd>
+              <dt>Opened</dt><dd className="num">{formatDate(fhsaBase.asOf)}</dd>
             </dl>
             <p className="footnote">Withdrawals don’t restore FHSA room.</p>
           </>
