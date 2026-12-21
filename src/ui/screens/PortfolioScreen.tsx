@@ -81,7 +81,7 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
           )}
           <section className="hero" aria-label="Portfolio total">
             <p className="hero-label">Total value</p>
-            <Money amount={totals.valueCad} className="hero-value" />
+            <Money amount={totals.valueCad} className="hero-value" countUp />
             <div className="hero-sub">
               <Delta amount={totals.unrealizedCad} pct={totals.unrealizedPct} /> <span className="muted">unrealized</span>
             </div>

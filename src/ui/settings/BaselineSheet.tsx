@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { saveBaseline } from '../../db/repo';
 import { todayIso } from '../../domain/dates';
 import type { RegisteredType, RoomBaseline } from '../../domain/types';
 import { parseAmount } from '../../domain/validation';
 import { useRun } from '../components/ErrorBanner';
 import { Field } from '../components/Form';
-import { Sheet } from '../components/Sheet';
+import { Sheet, type SheetHandle } from '../components/Sheet';
 
 const HELP: Record<RegisteredType, string> = {
   TFSA: 'Enter the room CRA My Account shows and the date it applies to (usually January 1). The room is as of the start of that day, so log every deposit and withdrawal from that date on in Activity.',
@@ -14,6 +14,7 @@ const HELP: Record<RegisteredType, string> = {
 };
 
 export function BaselineSheet({ type, baseline, onClose }: { type: RegisteredType; baseline?: RoomBaseline; onClose: () => void }) {
+  const sheet = useRef<SheetHandle>(null);
   const initialRoom = baseline ? String(baseline.roomCad) : '';
   const initialAsOf = baseline?.asOf ?? todayIso();
   const initialLifetime = baseline?.fhsaLifetimeContributed !== undefined ? String(baseline.fhsaLifetimeContributed) : '';
@@ -39,11 +40,11 @@ export function BaselineSheet({ type, baseline, onClose }: { type: RegisteredTyp
     setErrors(errs);
     if (Object.keys(errs).length > 0 || roomCad === null) return;
     const ok = await run(() => saveBaseline({ type, roomCad, asOf, ...(type === 'FHSA' ? { fhsaLifetimeContributed: lifetimeCad } : {}) }));
-    if (ok) onClose();
+    if (ok) sheet.current?.close();
   }
 
   return (
-    <Sheet title={`${type} Room`} onClose={onClose} dirty={dirty}>
+    <Sheet ref={sheet} title={`${type} Room`} onClose={onClose} dirty={dirty}>
       <form onSubmit={save} noValidate>
         <div className="group">
           <Field id="b-room" label="Room (CAD)" error={errors.room}>

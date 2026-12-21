@@ -1,12 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { updateSettings } from '../../db/repo';
 import { yearOf } from '../../domain/dates';
 import { parseAmount } from '../../domain/validation';
 import { useRun } from '../components/ErrorBanner';
 import { Field } from '../components/Form';
-import { Sheet } from '../components/Sheet';
+import { Sheet, type SheetHandle } from '../components/Sheet';
 
 export function LimitsSheet({ limits, today, onClose }: { limits: Record<number, number>; today: string; onClose: () => void }) {
+  const sheet = useRef<SheetHandle>(null);
   const years: number[] = [];
   for (let y = yearOf(today) + 1; y >= 2009; y--) years.push(y);
   const toText = (y: number) => (limits[y] !== undefined ? String(limits[y]) : '');
@@ -29,11 +30,11 @@ export function LimitsSheet({ limits, today, onClose }: { limits: Record<number,
       next[y] = n;
     }
     setError('');
-    if (await run(() => updateSettings({ tfsaAnnualLimits: next }))) onClose();
+    if (await run(() => updateSettings({ tfsaAnnualLimits: next }))) sheet.current?.close();
   }
 
   return (
-    <Sheet title="TFSA Annual Limits" onClose={onClose} dirty={dirty}>
+    <Sheet ref={sheet} title="TFSA Annual Limits" onClose={onClose} dirty={dirty}>
       <form onSubmit={save} noValidate>
         <p className="section-footer" style={{ marginBottom: 12 }}>
           The CRA announces each year’s limit in the fall. Add it here once it’s announced.

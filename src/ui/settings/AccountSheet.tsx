@@ -1,12 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { AccountHasActivityError, addAccount, deleteAccount, renameAccount } from '../../db/repo';
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABEL, type Account, type AccountType } from '../../domain/types';
 import { useRun } from '../components/ErrorBanner';
 import { Field } from '../components/Form';
-import { Sheet } from '../components/Sheet';
+import { Sheet, type SheetHandle } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 
 export function AccountSheet({ account, onClose }: { account?: Account; onClose: () => void }) {
+  const sheet = useRef<SheetHandle>(null);
   const toast = useToast();
   const { run, busy } = useRun();
   const [name, setName] = useState(account?.name ?? '');
@@ -22,7 +23,7 @@ export function AccountSheet({ account, onClose }: { account?: Account; onClose:
       return;
     }
     const ok = await run(() => (account ? renameAccount(account.id, name) : addAccount(name, type)));
-    if (ok) onClose();
+    if (ok) sheet.current?.close();
   }
 
   async function remove() {
@@ -40,11 +41,11 @@ export function AccountSheet({ account, onClose }: { account?: Account; onClose:
     });
     if (!ok || outcome.blocked) return;
     toast('Account deleted');
-    onClose();
+    sheet.current?.close();
   }
 
   return (
-    <Sheet title={account ? 'Edit Account' : 'New Account'} onClose={onClose} dirty={dirty}>
+    <Sheet ref={sheet} title={account ? 'Edit Account' : 'New Account'} onClose={onClose} dirty={dirty}>
       <form onSubmit={save} noValidate>
         <div className="group">
           <Field id="a-name" label="Name" error={error}>

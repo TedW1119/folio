@@ -20,7 +20,9 @@ const release = (id: string) => {
 };
 
 /** A tappable row that reveals actions on a left swipe. Every action is also reachable by tapping (opens the editor). */
-export function SwipeRow({ actions, onTap, children }: { actions: SwipeAction[]; onTap: () => void; children: ReactNode }) {
+export function SwipeRow({ actions, onTap, fresh = false, children }: {
+  actions: SwipeAction[]; onTap: () => void; /** Briefly highlights a just-saved row. */ fresh?: boolean; children: ReactNode;
+}) {
   const width = actions.length * ACTION_WIDTH;
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -93,7 +95,7 @@ export function SwipeRow({ actions, onTap, children }: { actions: SwipeAction[];
       </div>
       <button
         type="button"
-        className={`row row-button swipe-content${dragging ? ' dragging' : ''}`}
+        className={`row row-button swipe-content${dragging ? ' dragging' : ''}${fresh ? ' fresh' : ''}`}
         style={{ transform: `translateX(${offset}px)` }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={click}
       >

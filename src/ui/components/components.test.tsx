@@ -1,15 +1,42 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Delta } from './Delta';
 import { Money, splitMoney } from './Money';
 import { ProgressBar } from './ProgressBar';
 import { SegmentedControl } from './SegmentedControl';
-import { Sheet } from './Sheet';
+import { Sheet, type SheetHandle } from './Sheet';
 import { SwipeRow } from './SwipeRow';
 import { TabBar } from './TabBar';
 import { TOAST_MS, ToastProvider, useToast } from './Toast';
+
+/** Pretends the browser reports motion preferences (jsdom has no matchMedia, which the app treats as reduced). */
+function mockMotion(reduced: boolean) {
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: reduced && query.includes('reduce'), media: query, onchange: null,
+    addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  return () => { window.matchMedia = original; };
+}
+
+function SheetOpener({ dirty = false }: { dirty?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [closed, setClosed] = useState(0);
+  const sheet = useRef<SheetHandle>(null);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>Open</button>
+      <output>closed {closed}</output>
+      {open && (
+        <Sheet ref={sheet} title="Edit" dirty={dirty} onClose={() => { setOpen(false); setClosed((n) => n + 1); }}>
+          <button type="button" onClick={() => sheet.current?.close()}>Save</button>
+        </Sheet>
+      )}
+    </>
+  );
+}
 
 describe('components', () => {
   it('TabBar marks the current tab and switches', async () => {
@@ -143,6 +170,125 @@ describe('components', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(document.body.style.position).toBe('');
     expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+  });
+
+  it('Sheet plays its exit animation before onClose, then unmounts and restores scroll and focus', async () => {
+    const restore = mockMotion(false);
+    try {
+      render(<SheetOpener />);
+      await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      const dialog = screen.getByRole('dialog', { name: 'Edit' });
+      expect(dialog).toHaveClass('closing');
+      expect(screen.getByText('closed 0')).toBeInTheDocument();
+      // Scroll stays locked until the sheet is gone.
+      expect(document.body.style.position).toBe('fixed');
+      fireEvent.transitionEnd(dialog);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByText('closed 1')).toBeInTheDocument();
+      expect(document.body.style.position).toBe('');
+      expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+    } finally {
+      restore();
+    }
+  });
+
+  it('Sheet close() after a save animates out and unmounts even without a transitionend', async () => {
+    const restore = mockMotion(false);
+    try {
+      render(<SheetOpener dirty />);
+      await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+      const confirm = vi.spyOn(window, 'confirm');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      // Saving closes without asking to discard.
+      expect(confirm).not.toHaveBeenCalled();
+      confirm.mockRestore();
+      expect(screen.getByRole('dialog')).toHaveClass('closing');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(screen.getByText('closed 1')).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+
+  it('Sheet keeps open with no exit animation when discarding is declined', async () => {
+    const restore = mockMotion(false);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      render(<SheetOpener dirty />);
+      await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+      await userEvent.keyboard('{Escape}');
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('dialog')).not.toHaveClass('closing');
+      confirm.mockReturnValue(true);
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByRole('dialog')).toHaveClass('closing');
+    } finally {
+      confirm.mockRestore();
+      restore();
+    }
+  });
+
+  it('Sheet closes immediately under reduced motion', async () => {
+    const restore = mockMotion(true);
+    try {
+      render(<SheetOpener />);
+      await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByText('closed 1')).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+
+  it('Sheet dismisses when dragged down past a quarter of its height, and springs back otherwise', async () => {
+    render(<SheetOpener />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    const header = screen.getByRole('dialog').querySelector('.sheet-header')!;
+    // A slow drag: 40px over 400ms (0.1px/ms) is neither far enough nor a flick.
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    fireEvent.pointerDown(header, { clientY: 100 });
+    now = 400;
+    fireEvent.pointerMove(header, { clientY: 140 });
+    expect(screen.getByRole('dialog').style.transform).toBe('translateY(40px)');
+    fireEvent.pointerUp(header, { clientY: 140 });
+    expect(screen.getByRole('dialog').style.transform).toBe('');
+    // jsdom has no layout, so the sheet height falls back to the window height (768px); 300px is past 25%.
+    fireEvent.pointerDown(header, { clientY: 100 });
+    fireEvent.pointerMove(header, { clientY: 400 });
+    fireEvent.pointerUp(header, { clientY: 400 });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    clock.mockRestore();
+  });
+
+  it('Sheet dismisses on a short downward flick', async () => {
+    render(<SheetOpener />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    const header = screen.getByRole('dialog').querySelector('.sheet-header')!;
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      fireEvent.pointerDown(header, { clientY: 100 });
+      now = 40;
+      fireEvent.pointerMove(header, { clientY: 140 }); // 1px/ms
+      fireEvent.pointerUp(header, { clientY: 140 });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('Money counts up visually but gives screen readers the final amount at once', () => {
+    const restore = mockMotion(false);
+    try {
+      const { container } = render(<Money amount={1800} countUp />);
+      expect(screen.getByText('$1,800.00')).toHaveClass('visually-hidden');
+      expect(container.querySelector('[aria-hidden="true"]')).toHaveTextContent('$0.00');
+    } finally {
+      restore();
+    }
   });
 
   it('Sheet tracks the visual viewport so it sits above the keyboard', () => {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { deleteCashFlow, deleteTrade, saveCashFlow, saveTrade } from '../../db/repo';
 import { formatMonth, formatShortDate, monthKey } from '../../domain/dates';
 import { formatMoney, formatShares } from '../../domain/format';
@@ -50,6 +50,23 @@ export function ActivityScreen({ data, openEntry }: ScreenProps) {
     return out;
   }, [data.trades, data.cashFlows, accountId, filter]);
 
+  // Rows that appear after the first load (a save, or an Undo) briefly highlight.
+  const knownIds = useRef<Set<string> | null>(null);
+  const [freshIds, setFreshIds] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const ids = new Set([...data.trades.map((t) => t.id), ...data.cashFlows.map((f) => f.id)]);
+    const previous = knownIds.current;
+    knownIds.current = ids;
+    if (!previous) return;
+    const added = [...ids].filter((id) => !previous.has(id));
+    if (added.length > 0) setFreshIds(new Set(added));
+  }, [data.trades, data.cashFlows]);
+  useEffect(() => {
+    if (freshIds.size === 0) return;
+    const timer = setTimeout(() => setFreshIds(new Set()), 900);
+    return () => clearTimeout(timer);
+  }, [freshIds]);
+
   const target = (i: Item): EntryTarget => (i.kind === 'trade' ? { kind: 'trade', trade: i.trade } : { kind: 'cash', flow: i.flow });
 
   async function remove(i: Item) {
@@ -100,7 +117,7 @@ export function ActivityScreen({ data, openEntry }: ScreenProps) {
                 <h2 className="section-header">{formatMonth(key)}</h2>
                 <div className="group">
                   {items.map((i) => (
-                    <SwipeRow key={i.id} onTap={() => openEntry(target(i))} actions={[
+                    <SwipeRow key={i.id} fresh={freshIds.has(i.id)} onTap={() => openEntry(target(i))} actions={[
                       { label: 'Edit', tone: 'edit', onAction: () => openEntry(target(i)) },
                       { label: 'Delete', tone: 'delete', onAction: () => void remove(i) },
                     ]}>
