@@ -291,3 +291,5 @@ main > div:not([hidden]) { animation: fade-in 150ms ease-out; }
 
 /* Currency badge beside a ticker (Activity › Stocks) */
 .ccy { display: inline-block; margin-left: 8px; padding: 1px 6px; border: 1px solid var(--separator); border-radius: 6px; font-size: 0.75rem; font-weight: 600; color: var(--secondary); vertical-align: 2px; letter-spacing: 0.02em; }
+.row-sub.gain { color: var(--gain); }
+.row-sub.loss { color: var(--loss); }

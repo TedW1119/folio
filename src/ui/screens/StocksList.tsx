@@ -1,11 +1,14 @@
 import { useMemo } from 'react';
-import { formatMoney, formatShares } from '../../domain/format';
+import { formatMoney, formatPercent, formatSignedMoney } from '../../domain/format';
 import { summarizeStocks } from '../../domain/stocks';
 import type { Trade } from '../../domain/types';
-import { Delta } from '../components/Delta';
 import { Empty } from '../components/Empty';
 
-/** Every stock you've traded, one line each: average buy, average sell, and how far apart they are. */
+const tone = (v: number) => (v > 0.005 ? 'gain' : v < -0.005 ? 'loss' : 'muted');
+// The currency badge beside the ticker says CAD or USD, so amounts in the row drop the "US" prefix to stay compact.
+const plain = (n: number) => formatMoney(n);
+
+/** Every stock you've traded, one line each: average buy, average sell, and the difference in % and dollars. */
 export function StocksList({ trades }: { trades: Trade[] }) {
   const stocks = useMemo(() => summarizeStocks(trades), [trades]);
   if (stocks.length === 0) return <Empty title="No trades yet" body="Tap + to record your first trade." />;
@@ -15,18 +18,15 @@ export function StocksList({ trades }: { trades: Trade[] }) {
         <div key={s.key} className="row">
           <span className="row-main">
             <span className="row-title">{s.ticker}<span className="ccy">{s.currency}</span></span>
-            <span className="row-sub num">
-              {s.avgSell === null
-                ? `Avg buy ${formatMoney(s.avgBuy, s.currency)}, not sold yet`
-                : `Avg buy ${formatMoney(s.avgBuy, s.currency)}, avg sell ${formatMoney(s.avgSell, s.currency)}`}
-            </span>
+            <span className="row-sub num">Avg buy {plain(s.avgBuy)}</span>
+            <span className="row-sub num">{s.avgSell === null ? 'Not sold yet' : `Avg sell ${plain(s.avgSell)}`}</span>
           </span>
-          <span className="row-trailing">
-            {s.gain === null ? <span className="row-sub">Holding</span> : <Delta amount={s.gain} pct={s.changePct} currency={s.currency} />}
-            <span className="row-sub num">
-              {formatShares(s.sharesBought)} bought{s.sharesSold > 0 ? `, ${formatShares(s.sharesSold)} sold` : ''}
+          {s.gain !== null && s.changePct !== null && (
+            <span className="row-trailing">
+              <span className={`row-title num ${tone(s.gain)}`}>{formatPercent(s.changePct)}</span>
+              <span className={`row-sub num ${tone(s.gain)}`}>{formatSignedMoney(s.gain)}</span>
             </span>
-          </span>
+          )}
         </div>
       ))}
     </div>

@@ -84,7 +84,9 @@ export function ActivityScreen({ data, openEntry }: ScreenProps) {
   }
 
   const hasAny = data.trades.length + data.cashFlows.length > 0;
-  const [view, setView] = useState<'history' | 'stocks'>('history');
+  // DEV ONLY: `?view=stocks` opens the Stocks view, for screenshots.
+  const [view, setView] = useState<'history' | 'stocks'>(() =>
+    import.meta.env.DEV && new URLSearchParams(location.search).get('view') === 'stocks' ? 'stocks' : 'history');
   const visibleTrades = useMemo(
     () => (accountId === 'ALL' ? data.trades : data.trades.filter((t) => t.accountId === accountId)),
     [data.trades, accountId],

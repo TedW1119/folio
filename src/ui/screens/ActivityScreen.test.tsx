@@ -45,10 +45,13 @@ describe('Stocks view', () => {
     const user = await renderApp();
     await goToTab(user, 'Activity');
     await user.click(screen.getByRole('radio', { name: 'Stocks' }));
-    expect(await screen.findByText('Avg buy US$200.00, avg sell US$250.00')).toBeInTheDocument();
-    expect(screen.getByText('+US$250.00 (+25.00%)')).toBeInTheDocument();
+    expect(await screen.findByText('Avg buy $200.00')).toBeInTheDocument();
+    expect(screen.getByText('Avg sell $250.00')).toBeInTheDocument();
+    expect(screen.getByText('+25.00%')).toBeInTheDocument();
+    expect(screen.getByText('+$250.00')).toBeInTheDocument();
     expect(screen.getAllByText('USD', { selector: '.ccy' })).toHaveLength(2);
-    expect(screen.getByText('Avg buy US$230.00, not sold yet')).toBeInTheDocument();
+    expect(screen.getByText('Avg buy $230.00')).toBeInTheDocument();
+    expect(screen.getByText('Not sold yet')).toBeInTheDocument();
     expect(screen.queryByLabelText('Show')).not.toBeInTheDocument();
   });
 });
