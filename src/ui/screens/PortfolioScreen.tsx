@@ -1,8 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { needsBackup } from '../../domain/backup';
 import { formatMoney, formatShares } from '../../domain/format';
 import { EPS, computeHoldings, portfolioTotals, toCad, valueHolding } from '../../domain/holdings';
-import { useExportBackup } from '../backupActions';
 import { AccountChips } from '../components/AccountChips';
 import { Delta, PctDelta } from '../components/Delta';
 import { Empty } from '../components/Empty';
@@ -12,7 +10,6 @@ import { HoldingDetail } from './HoldingDetail';
 import type { ScreenProps } from './types';
 
 export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
-  const onExport = useExportBackup();
   const [accountId, setAccountId] = useState('ALL');
   // DEV ONLY: `?holding=VFV.TO` opens that holding's detail, for screenshots.
   const [selectedKey, setSelectedKey] = useState<string | null>(() => {
@@ -52,17 +49,10 @@ export function PortfolioScreen({ data, openEntry, goTo }: ScreenProps) {
     return <HoldingDetail holding={selected} data={data} onBack={() => setSelectedKey(null)} openEntry={openEntry} />;
   }
 
-  const showBackup = needsBackup(data.settings.lastBackupAt) && data.trades.length + data.cashFlows.length > 0;
 
   return (
     <div className="screen">
       <NavBar title="Portfolio" />
-      {showBackup && (
-        <div className="banner" role="note">
-          <span className="row-main">Back up your data — it only lives on this iPhone.</span>
-          <button type="button" className="btn btn-primary" onClick={() => void onExport()}>Export</button>
-        </div>
-      )}
       {data.trades.length === 0 ? (
         <Empty
           title="No holdings yet"

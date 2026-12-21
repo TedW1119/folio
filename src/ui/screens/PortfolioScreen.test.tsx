@@ -50,11 +50,12 @@ describe('PortfolioScreen', () => {
     await waitFor(() => expect(input).toHaveValue('125'));
   });
 
-  it('shows the backup banner when never backed up', async () => {
+  it('never shows a backup reminder banner', async () => {
     const a = await addAccount('TFSA', 'TFSA');
     await saveTrade(makeTrade({ accountId: a.id }));
     await renderApp();
-    expect(await screen.findByText('Back up your data — it only lives on this iPhone.')).toBeInTheDocument();
+    expect(await screen.findByText('VFV.TO')).toBeInTheDocument();
+    expect(screen.queryByText(/Back up your data/)).not.toBeInTheDocument();
   });
 });
 
