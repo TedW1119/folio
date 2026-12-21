@@ -275,6 +275,9 @@ main > div:not([hidden]) { animation: fade-in 150ms ease-out; }
 .progress-loss > div { background: var(--loss); }
 .progress-warn > div { background: var(--warn); }
 
+.import-details { margin-top: 16px; }
+.import-details summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; padding: 0 4px; }
+
 /* Empty states */
 .empty { color: var(--secondary); padding: 40px 0; max-width: 30em; }
 .empty h2 { color: var(--label); font-size: 1.25rem; font-weight: 600; margin-bottom: 6px; }

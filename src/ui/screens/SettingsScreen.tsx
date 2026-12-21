@@ -6,7 +6,10 @@ import { formatDate, formatInstant } from '../../domain/dates';
 import { formatMoney } from '../../domain/format';
 import { ACCOUNT_TYPE_LABEL, REGISTERED_TYPES, type Account, type RegisteredType, type RoomBaseline } from '../../domain/types';
 import { parseAmount } from '../../domain/validation';
-import { readFileText, useExportBackup } from '../backupActions';
+import { readFileBytes, readFileText, useExportBackup } from '../backupActions';
+import { parseBrokerFile } from '../../domain/import/detect';
+import { BrokerFileError, type BrokerParse } from '../../domain/import/types';
+import { ImportSheet } from '../settings/ImportSheet';
 import { useRun } from '../components/ErrorBanner';
 import { Field } from '../components/Form';
 import { IconChevronRight } from '../components/Icons';
@@ -31,6 +34,7 @@ type OpenSheet =
   | { kind: 'baseline'; type: RegisteredType }
   | { kind: 'limits' }
   | { kind: 'recurring'; rule?: RecurringDeposit }
+  | { kind: 'import'; parse: BrokerParse }
   | null;
 
 export function SettingsScreen({ data, today }: ScreenProps) {
@@ -41,6 +45,22 @@ export function SettingsScreen({ data, today }: ScreenProps) {
   const [rateText, setRateText] = useState(String(data.settings.usdCadRate));
   const [rateError, setRateError] = useState('');
   const [importError, setImportError] = useState('');
+  const [brokerError, setBrokerError] = useState('');
+  const brokerFileRef = useRef<HTMLInputElement>(null);
+
+  async function onBrokerFile(file: File) {
+    setBrokerError('');
+    try {
+      const parse = parseBrokerFile(await readFileBytes(file));
+      if (parse.trades.length + parse.flows.length === 0 && parse.untracked === 0) {
+        setBrokerError('This file has no activity in it.');
+        return;
+      }
+      setSheet({ kind: 'import', parse });
+    } catch (e) {
+      setBrokerError(e instanceof BrokerFileError ? e.message : (e as Error).message || 'Couldn’t read the file.');
+    }
+  }
   const fileRef = useRef<HTMLInputElement>(null);
   const preImportAt = useLiveQuery(async () => (await getPreImport())?.savedAt ?? null, []);
 
@@ -161,6 +181,25 @@ export function SettingsScreen({ data, today }: ScreenProps) {
           : 'For deposits on a fixed schedule, like payroll contributions. Folio adds each one when you open the app.'}
       </p>
 
+      <h2 className="section-header">Import activity</h2>
+      <div className="group">
+        <button type="button" className="row row-button accent" onClick={() => brokerFileRef.current?.click()}>
+          Import from Wealthsimple or Questrade
+        </button>
+      </div>
+      <input ref={brokerFileRef} type="file" hidden aria-label="Broker activity file"
+        accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void onBrokerFile(f);
+        }} />
+      {brokerError && <p className="section-footer loss" role="alert">{brokerError}</p>}
+      <p className="section-footer">
+        Export your activity from Wealthsimple or Questrade and pick the file here. Folio adds deposits, withdrawals and trades it
+        doesn’t already have. Dividends, interest and fees aren’t tracked.
+      </p>
+
       <h2 className="section-header">Backup</h2>
       <div className="group">
         <button type="button" className="row row-button accent" onClick={() => void onExport()}>Export Backup</button>
@@ -189,6 +228,10 @@ export function SettingsScreen({ data, today }: ScreenProps) {
       {sheet?.kind === 'account' && <AccountSheet account={sheet.account} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'baseline' && (
         <BaselineSheet type={sheet.type} baseline={data.baselines.find((b) => b.type === sheet.type)} onClose={() => setSheet(null)} />
+      )}
+      {sheet?.kind === 'import' && (
+        <ImportSheet parse={sheet.parse} accounts={data.accounts} trades={data.trades} cashFlows={data.cashFlows}
+          onClose={() => setSheet(null)} />
       )}
       {sheet?.kind === 'recurring' && (
         <RecurringSheet rule={sheet.rule} accounts={data.accounts} defaultAccountId={defaultAccountId(data)} today={today}

@@ -78,6 +78,15 @@ export function useExportBackup(): () => Promise<void> {
   }, [toast, report]);
 }
 
+export function readFileBytes(file: File): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+    reader.onerror = () => reject(reader.error ?? new Error('Couldn’t read the file.'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
 export function readFileText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
